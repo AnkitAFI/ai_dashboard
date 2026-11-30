@@ -95,3 +95,7 @@ from app.api.v1.routes.pct_router import router as pct_router
 api_router.include_router(pct_router)
 api_router.include_router(pct_router, prefix="/v1")
 
+from app.api.v1.routes.pct_fk_router import router as pct_fk_router
+api_router.include_router(pct_fk_router)
+api_router.include_router(pct_fk_router, prefix="/v1")
+
