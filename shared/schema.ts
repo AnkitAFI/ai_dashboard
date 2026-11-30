@@ -277,3 +277,53 @@ export const sellerServiceOrders = pgTable("seller_service_orders", {
 
 export const insertSellerServiceOrderSchema = createInsertSchema(sellerServiceOrders);
 export type SellerServiceOrder = typeof sellerServiceOrders.$inferSelect;
+
+export const listingServiceWallets = pgTable("listing_service_wallets", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer("user_id").references(() => usersAuth.id, { onDelete: "cascade" }).notNull().unique(),
+  balanceInr: integer("balance_inr").default(0).notNull(),
+  totalAddedInr: integer("total_added_inr").default(0).notNull(),
+  totalSpentInr: integer("total_spent_inr").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const listingWalletTransactions = pgTable("listing_wallet_transactions", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer("user_id").references(() => usersAuth.id, { onDelete: "cascade" }).notNull(),
+  txType: varchar("tx_type", { length: 20 }).notNull(),
+  amountInr: integer("amount_inr").notNull(),
+  balanceAfterInr: integer("balance_after_inr"),
+  listingsCount: integer("listings_count"),
+  description: text("description"),
+  razorpayOrderId: varchar("razorpay_order_id", { length: 100 }).unique(),
+  razorpayPaymentId: varchar("razorpay_payment_id", { length: 100 }),
+  razorpaySignature: varchar("razorpay_signature", { length: 256 }),
+  status: varchar("status", { length: 20 }).default("completed").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const listingServiceOrders = pgTable("listing_service_orders", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  batchId: varchar("batch_id", { length: 64 }).notNull(),
+  userId: integer("user_id").references(() => usersAuth.id, { onDelete: "cascade" }).notNull(),
+  walletTxId: integer("wallet_tx_id").references(() => listingWalletTransactions.id, { onDelete: "set null" }),
+  platform: varchar("platform", { length: 30 }).notNull(),
+  listingsBought: integer("listings_bought").notNull(),
+  listingsDone: integer("listings_done").default(0).notNull(),
+  ratePerListing: integer("rate_per_listing").notNull(),
+  amountInr: integer("amount_inr").notNull(),
+  contactFullName: text("contact_full_name"),
+  contactMobile: text("contact_mobile"),
+  contactMobileHash: varchar("contact_mobile_hash", { length: 255 }),
+  notes: text("notes"),
+  ipHash: varchar("ip_hash", { length: 255 }),
+  userAgent: text("user_agent"),
+  termsVersion: varchar("terms_version", { length: 30 }).default("v1.0_listing_terms"),
+  consentAgreed: boolean("consent_agreed").default(true),
+  status: varchar("status", { length: 20 }).default("pending").notNull(),
+  keyVersion: smallint("key_version").default(1),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+});

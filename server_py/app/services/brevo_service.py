@@ -301,3 +301,133 @@ class BrevoService:
         except Exception as e:
             logger.error(f"[Brevo] Failed to send subscription lead alert for {lead_data.get('email')}: {e}")
             return False
+
+    @staticmethod
+    def send_listing_service_alert(alert_data: dict) -> bool:
+        """
+        Sends an internal-only alert when a customer purchases product listings from
+        their Listing Service Wallet.
+        Strictly reads LISTING_SERVICE_ALERT_EMAILS from .env (no fallback to other alert vars).
+        """
+        configuration = BrevoService.get_configuration()
+        if not configuration.api_key.get("api-key"):
+            logger.warning("[Brevo] BREVO_API_KEY not configured, skipping listing service alert.")
+            return False
+
+        raw_recipients = os.environ.get("LISTING_SERVICE_ALERT_EMAILS", "")
+        recipients = [{"email": addr.strip()} for addr in raw_recipients.split(",") if addr.strip()]
+        if not recipients:
+            logger.warning("[Brevo] LISTING_SERVICE_ALERT_EMAILS is empty; skipping listing service alert.")
+            return False
+
+        try:
+            api_instance = sib_api_v3_sdk.TransactionalEmailsApi(sib_api_v3_sdk.ApiClient(configuration))
+            sender_email = os.environ.get("BREVO_SENDER_EMAIL", "noreply@insydz.com")
+            sender_name = os.environ.get("BREVO_SENDER_NAME", "Insydz")
+
+            customer_name = alert_data.get("customer_name", "N/A")
+            customer_email = alert_data.get("customer_email", "N/A")
+            whatsapp = alert_data.get("whatsapp", "N/A")
+            batch_id = alert_data.get("batch_id", "N/A")
+            total_listings = alert_data.get("total_listings", 0)
+            total_amount_inr = alert_data.get("total_amount_inr", 0)
+            remaining_balance_inr = alert_data.get("remaining_balance_inr", 0)
+            notes = alert_data.get("notes") or "None"
+            items = alert_data.get("items", [])
+
+            platform_rows = "".join(
+                f"""
+                <tr>
+                  <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:700;text-transform:capitalize;">{item['platform']}</td>
+                  <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:700;">{item['listings_bought']}</td>
+                  <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:right;">&#8377;{item['rate_per_listing']}/listing</td>
+                  <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;">&#8377;{item['amount_inr']:,}</td>
+                </tr>
+                """
+                for item in items
+            )
+
+            platforms_summary = ", ".join(
+                f"{item['platform'].capitalize()} ({item['listings_bought']})" for item in items
+            )
+
+            html_content = f"""
+            <!DOCTYPE html>
+            <html>
+            <body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0f172a;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">
+                <tr>
+                  <td style="background:#0f172a;padding:22px 26px;color:#ffffff;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#38bdf8;margin-bottom:6px;">
+                      Listing Wallet Purchase Alert
+                    </div>
+                    <h2 style="margin:0;font-size:19px;">New Listing Order from Wallet (#{batch_id})</h2>
+                    <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">
+                      {customer_name} requested {total_listings} listings ({platforms_summary})
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:22px 26px;">
+                    <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:8px;margin-bottom:18px;font-size:13px;">
+                      <tr style="background:#f8fafc;">
+                        <td style="padding:8px 12px;font-weight:600;color:#64748b;width:38%;border-bottom:1px solid #e2e8f0;">Customer Name</td>
+                        <td style="padding:8px 12px;font-weight:700;border-bottom:1px solid #e2e8f0;">{customer_name}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 12px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Registered Email</td>
+                        <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">{customer_email}</td>
+                      </tr>
+                      <tr style="background:#f8fafc;">
+                        <td style="padding:8px 12px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">WhatsApp / Mobile</td>
+                        <td style="padding:8px 12px;font-weight:700;border-bottom:1px solid #e2e8f0;">+91 {whatsapp}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 12px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Wallet Debited</td>
+                        <td style="padding:8px 12px;font-weight:700;color:#0284c7;border-bottom:1px solid #e2e8f0;">&#8377;{total_amount_inr:,}</td>
+                      </tr>
+                      <tr style="background:#f8fafc;">
+                        <td style="padding:8px 12px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Remaining Wallet Balance</td>
+                        <td style="padding:8px 12px;font-weight:600;border-bottom:1px solid #e2e8f0;">&#8377;{remaining_balance_inr:,}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 12px;font-weight:600;color:#64748b;">Notes</td>
+                        <td style="padding:8px 12px;">{notes}</td>
+                      </tr>
+                    </table>
+
+                    <h3 style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#475569;">
+                      Platform-wise Listings Requested
+                    </h3>
+                    <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:8px;font-size:13px;">
+                      <thead>
+                        <tr style="background:#f1f5f9;color:#475569;font-size:11px;text-transform:uppercase;">
+                          <th style="padding:8px 12px;text-align:left;">Platform</th>
+                          <th style="padding:8px 12px;text-align:center;">Listings</th>
+                          <th style="padding:8px 12px;text-align:right;">Rate</th>
+                          <th style="padding:8px 12px;text-align:right;">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {platform_rows}
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </body>
+            </html>
+            """
+
+            send_smtp_email = sib_api_v3_sdk.SendSmtpEmail(
+                to=recipients,
+                sender={"email": sender_email, "name": sender_name},
+                subject=f"[Listing Wallet Order] {customer_name} bought {total_listings} listings ({platforms_summary}) — ₹{total_amount_inr:,}",
+                html_content=html_content,
+            )
+            api_instance.send_transac_email(send_smtp_email)
+            logger.info("[Brevo] Listing service alert sent for batch %s to %d recipients.", batch_id, len(recipients))
+            return True
+        except Exception as e:
+            logger.error("[Brevo] Failed to send listing service alert: %s", e)
+            return False

@@ -43,7 +43,8 @@ import {
   HelpCircle,
   Sun,
   Moon,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Wallet
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -77,7 +78,10 @@ const EXPLORER_SECTIONS: NavSection[] = [
   {
     label: "Start Here",
     icon: Rocket,
-    items: [{ href: "/dashboard", label: "Home", icon: Home }],
+    items: [
+      { href: "/dashboard", label: "Home", icon: Home },
+      { href: "/listing-services", label: "Listing Wallet", icon: Wallet, badge: "NEW" },
+    ],
   },
   {
     label: "Explore the Market",
@@ -165,6 +169,7 @@ const SELLER_SECTIONS: NavSection[] = [
     icon: Store,
     items: [
       { href: "/seller/store", label: "Amazon Store Setup", icon: Store },
+      { href: "/listing-services", label: "Listing Wallet", icon: Wallet, badge: "NEW" },
       { href: "/seller/profitability", label: "Profit Tracker", icon: Calculator },
       { href: "/seller/restock", label: "Restock Planner", icon: Package },
       { href: "/seller/reviews", label: "Review Automator", icon: Star },

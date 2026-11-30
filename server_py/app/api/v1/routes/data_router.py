@@ -6,6 +6,7 @@ from typing import Any, Dict
 from app.db.session import get_db
 from app.api.deps import get_current_user
 from app.models.legacy_models import User, PaymentOrder, TrackedProduct, UserBehaviorLog
+from app.models.listing_service_models import ListingServiceOrder, ListingServiceWallet
 from app.models.schema_v2 import UserConsent
 
 router = APIRouter(tags=["Data Compliance"], prefix="/v1/data")
@@ -77,10 +78,40 @@ def export_user_data(
         for l in logs
     ]
 
+    # 5. Listing Wallet & Assisted Listing Orders
+    listing_wallet = db.query(ListingServiceWallet).filter(ListingServiceWallet.user_id == current_user.id).first()
+    listing_orders = (
+        db.query(ListingServiceOrder)
+        .filter(
+            ListingServiceOrder.user_id == current_user.id,
+            ListingServiceOrder.status != "awaiting_payment",
+        )
+        .order_by(ListingServiceOrder.created_at.desc())
+        .all()
+    )
+    listing_data = {
+        "total_spent_inr": listing_wallet.total_spent_inr if listing_wallet else 0,
+        "orders": [
+            {
+                "platform": o.platform,
+                "listings_bought": o.listings_bought,
+                "listings_done": o.listings_done,
+                "rate_per_listing": o.rate_per_listing,
+                "amount_inr": o.amount_inr,
+                "status": o.status,
+                "consent_agreed": o.consent_agreed,
+                "terms_version": o.terms_version,
+                "created_at": str(o.created_at) if o.created_at else None,
+            }
+            for o in listing_orders
+        ],
+    }
+
     return {
         "export_timestamp": str(datetime.utcnow()),
         "user_profile": profile_data,
         "consents": consent_data,
         "invoices": invoice_data,
+        "listing_wallet": listing_data,
         "recent_activity_logs": log_data
     }

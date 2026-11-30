@@ -5,6 +5,7 @@ from app.models.schema_v2 import (
     UserAuth, UserProfile, UserBusinessInfo, UserSubscription,
     UserAppState, DeletedUser, DataSubjectRequest, SellerServiceOrder
 )
+from app.models.listing_service_models import ListingServiceOrder
 from app.models.legacy_models import PaymentOrder, UserBehaviorLog
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,16 @@ def execute_right_to_be_forgotten(db: Session, user_id: int, reason: str = "user
             "contact_mobile": None,
             "contact_mobile_hash": None,
             "gst_number": None,
+            "user_agent": None,
+        })
+
+        # 2c. Scrub PII from listing_service_orders while retaining statutory financial totals
+        db.query(ListingServiceOrder).filter(ListingServiceOrder.user_id == user_id).update({
+            "contact_full_name": None,
+            "contact_mobile": None,
+            "contact_mobile_hash": None,
+            "notes": None,
+            "ip_hash": None,
             "user_agent": None,
         })
         
