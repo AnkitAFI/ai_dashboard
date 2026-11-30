@@ -155,7 +155,114 @@ export default function AdminDashboard() {
   const [userPageSize, setUserPageSize] = useState<number>(50);
 
   // Tab & User Behavior logs state
-  const [activeTab, setActiveTab] = useState<"overview" | "behavior" | "promo" | "compliance" | "seller_orders">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "behavior" | "promo" | "compliance" | "seller_orders" | "listing_orders">("overview");
+
+  // Listing Wallet & Orders state
+  interface ListingServiceAdminOrder {
+    id: number;
+    batch_id: string;
+    user_id: number;
+    user_email: string;
+    contact_full_name: string;
+    contact_mobile: string;
+    platform: string;
+    listings_bought: number;
+    listings_done: number;
+    rate_per_listing: number;
+    amount_inr: number;
+    wallet_balance_inr: number;
+    notes: string | null;
+    status: string;
+    created_at: string | null;
+    updated_at: string | null;
+    completed_at: string | null;
+  }
+  interface ListingOrdersSummary {
+    total_orders: number;
+    unpaid_leads?: number;
+    total_listings_bought: number;
+    total_listings_done: number;
+    total_revenue_inr: number;
+    total_wallet_balance_inr: number;
+    platform_breakdown: {
+      amazon: { orders: number; bought: number; done: number };
+      flipkart: { orders: number; bought: number; done: number };
+      meesho: { orders: number; bought: number; done: number };
+    };
+  }
+  const [listingOrders, setListingOrders] = useState<ListingServiceAdminOrder[]>([]);
+  const [listingOrdersSummary, setListingOrdersSummary] = useState<ListingOrdersSummary | null>(null);
+  const [listingOrdersLoading, setListingOrdersLoading] = useState(false);
+  const [listingOrdersSearch, setListingOrdersSearch] = useState("");
+  const [listingPlatformFilter, setListingPlatformFilter] = useState("all");
+  const [listingStatusFilter, setListingStatusFilter] = useState("all");
+  const [draftDoneMap, setDraftDoneMap] = useState<Record<number, string>>({});
+  const [savingOrderId, setSavingOrderId] = useState<number | null>(null);
+
+  const fetchListingOrders = async () => {
+    setListingOrdersLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/listing-services/admin/orders`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const rows: ListingServiceAdminOrder[] = data.orders || [];
+        setListingOrders(rows);
+        setListingOrdersSummary(data.summary || null);
+        const initialDrafts: Record<number, string> = {};
+        rows.forEach((r) => {
+          initialDrafts[r.id] = String(r.listings_done);
+        });
+        setDraftDoneMap(initialDrafts);
+      }
+    } catch (err) {
+      console.error("Error fetching listing orders:", err);
+    } finally {
+      setListingOrdersLoading(false);
+    }
+  };
+
+  const handleSaveListingDone = async (order: ListingServiceAdminOrder) => {
+    const rawVal = draftDoneMap[order.id] ?? String(order.listings_done);
+    const parsed = parseInt(rawVal, 10);
+    if (Number.isNaN(parsed) || parsed < 0 || parsed > order.listings_bought) {
+      toast({
+        title: "Invalid Number",
+        description: `Enter a number between 0 and ${order.listings_bought}.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSavingOrderId(order.id);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/listing-services/admin/orders/${order.id}/progress`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ listings_done: parsed }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.detail || "Failed to update progress");
+      }
+      toast({
+        title: "Progress Updated",
+        description: `Order #${order.id} (${order.platform.toUpperCase()}): ${parsed} / ${order.listings_bought} listings done.`,
+      });
+      fetchListingOrders();
+    } catch (err: any) {
+      toast({
+        title: "Update Failed",
+        description: err.message || "Unable to update listing count.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingOrderId(null);
+    }
+  };
 
   // Seller Setup Orders state
   interface SellerOrder {
@@ -244,6 +351,7 @@ export default function AdminDashboard() {
     if (user.email !== ADMIN_EMAIL) { router.push("/dashboard"); return; }
     fetchStats();
     fetchSellerOrders();
+    fetchListingOrders();
   }, [user]);
 
   useEffect(() => {
@@ -255,6 +363,9 @@ export default function AdminDashboard() {
     }
     if (activeTab === "seller_orders" && user?.email === ADMIN_EMAIL) {
       fetchSellerOrders();
+    }
+    if (activeTab === "listing_orders" && user?.email === ADMIN_EMAIL) {
+      fetchListingOrders();
     }
   }, [activeTab]);
 
@@ -714,7 +825,9 @@ export default function AdminDashboard() {
                   ? "Promo Codes & Marketing"
                   : activeTab === "compliance"
                     ? "Publication Compliance Logs"
-                    : "Assisted Seller Setup Orders"}
+                    : activeTab === "listing_orders"
+                      ? "Listing Wallet & Progress Tracker"
+                      : "Assisted Seller Setup Orders"}
           </h1>
           <p className="page-subtitle">
             {activeTab === "overview"
@@ -725,7 +838,9 @@ export default function AdminDashboard() {
                   ? "Track active promotional campaigns and redemptions."
                   : activeTab === "compliance"
                     ? "Immutable proof-of-publish records. Every listing ever pushed live."
-                    : "Direct assisted seller onboarding bookings & WhatsApp contacts."}
+                    : activeTab === "listing_orders"
+                      ? "Track wallet-purchased listings per platform and update how many listings are completed."
+                      : "Direct assisted seller onboarding bookings & WhatsApp contacts."}
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -740,7 +855,9 @@ export default function AdminDashboard() {
                   ? () => fetchBehaviorLogs()
                   : activeTab === "compliance"
                     ? () => fetchComplianceLogs(compliancePage)
-                    : () => fetchSellerOrders()
+                    : activeTab === "listing_orders"
+                      ? () => fetchListingOrders()
+                      : () => fetchSellerOrders()
             }
             className="hdr-btn"
           >
@@ -842,6 +959,23 @@ export default function AdminDashboard() {
           }}
         >
           Seller Setup Orders
+        </button>
+        <button
+          onClick={() => setActiveTab("listing_orders")}
+          style={{
+            padding: "6px 16px",
+            borderRadius: 8,
+            fontSize: 12,
+            fontWeight: 600,
+            background: activeTab === "listing_orders" ? "white" : "transparent",
+            color: activeTab === "listing_orders" ? "#4f46e5" : "#64748b",
+            boxShadow: activeTab === "listing_orders" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            border: "none",
+            cursor: "pointer",
+            transition: "all 0.2s"
+          }}
+        >
+          Listing Wallet & Tracker
         </button>
       </div>
 
@@ -2351,6 +2485,348 @@ export default function AdminDashboard() {
               </span>
               <span style={{ fontSize: 11, color: "#cbd5e1", letterSpacing: "0.08em", textTransform: "uppercase" }}>
                 Insydz · Assisted Setup Orders
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Listing Wallet & Progress Tracker Tab */}
+      {activeTab === "listing_orders" && (
+        <div className="fade-in" style={{ animationDelay: "0.04s" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 20 }}>
+            <div className="kpi-card">
+              <div style={{ flex: 1 }}>
+                <p style={{ margin: "0 0 6px", fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                  Listings Done / Bought
+                </p>
+                <p style={{ margin: "0 0 4px", fontSize: 26, fontWeight: 800, color: "#1e293b", lineHeight: 1 }}>
+                  {listingOrdersSummary?.total_listings_done ?? 0} / {listingOrdersSummary?.total_listings_bought ?? 0}
+                </p>
+                <span style={{ fontSize: 11, color: "#10b981", fontWeight: 600 }}>
+                  {listingOrdersSummary?.total_orders ?? 0} paid orders
+                </span>
+              </div>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "linear-gradient(135deg,#10b981,#059669)", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
+                <CheckCircle2 size={20} />
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div style={{ flex: 1 }}>
+                <p style={{ margin: "0 0 6px", fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                  Unpaid / Leads
+                </p>
+                <p style={{ margin: "0 0 4px", fontSize: 26, fontWeight: 800, color: "#d97706", lineHeight: 1 }}>
+                  {listingOrdersSummary?.unpaid_leads ?? 0}
+                </p>
+                <span style={{ fontSize: 11, color: "#d97706", fontWeight: 600 }}>
+                  Opened Pay, closed without paying
+                </span>
+              </div>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "linear-gradient(135deg,#f59e0b,#d97706)", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
+                <Clock size={20} />
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div style={{ flex: 1 }}>
+                <p style={{ margin: "0 0 6px", fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                  Listing Wallet Spent
+                </p>
+                <p style={{ margin: "0 0 4px", fontSize: 24, fontWeight: 800, color: "#1e293b", lineHeight: 1 }}>
+                  ₹{(listingOrdersSummary?.total_revenue_inr ?? 0).toLocaleString("en-IN")}
+                </p>
+                <span style={{ fontSize: 11, color: "#64748b" }}>
+                  Wallet Float: ₹{(listingOrdersSummary?.total_wallet_balance_inr ?? 0).toLocaleString("en-IN")}
+                </span>
+              </div>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "linear-gradient(135deg,#6366f1,#4f46e5)", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
+                <IndianRupee size={20} />
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div style={{ flex: 1 }}>
+                <p style={{ margin: "0 0 6px", fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                  Amazon India
+                </p>
+                <p style={{ margin: "0 0 4px", fontSize: 24, fontWeight: 800, color: "#ea580c", lineHeight: 1 }}>
+                  {listingOrdersSummary?.platform_breakdown?.amazon?.done ?? 0} / {listingOrdersSummary?.platform_breakdown?.amazon?.bought ?? 0}
+                </p>
+                <span style={{ fontSize: 11, color: "#ea580c", fontWeight: 600 }}>
+                  {listingOrdersSummary?.platform_breakdown?.amazon?.orders ?? 0} orders
+                </span>
+              </div>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "linear-gradient(135deg,#f97316,#ea580c)", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
+                <ShoppingBag size={20} />
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div style={{ flex: 1 }}>
+                <p style={{ margin: "0 0 6px", fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                  Flipkart & Meesho
+                </p>
+                <p style={{ margin: "0 0 4px", fontSize: 22, fontWeight: 800, color: "#1e293b", lineHeight: 1 }}>
+                  FK: {listingOrdersSummary?.platform_breakdown?.flipkart?.done ?? 0}/{listingOrdersSummary?.platform_breakdown?.flipkart?.bought ?? 0} • MS: {listingOrdersSummary?.platform_breakdown?.meesho?.done ?? 0}/{listingOrdersSummary?.platform_breakdown?.meesho?.bought ?? 0}
+                </p>
+                <span style={{ fontSize: 11, color: "#64748b" }}>
+                  Done / Bought per site
+                </span>
+              </div>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "linear-gradient(135deg,#0284c7,#2563eb)", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
+                <Package size={20} />
+              </div>
+            </div>
+          </div>
+
+          {/* Filter & Search Bar */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, gap: 12, flexWrap: "wrap" }}>
+            <div>
+              <p style={{ margin: "0 0 3px", fontSize: 16, fontWeight: 700, color: "#1e293b" }}>
+                Wallet Listing Orders & Fulfillment Tracker
+              </p>
+              <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>
+                Type the number of completed listings in the Done field and click Save to update the user&apos;s live tracker.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <input
+                value={listingOrdersSearch}
+                onChange={e => setListingOrdersSearch(e.target.value)}
+                placeholder="Search name, WhatsApp, email, batch..."
+                className="tbl-input"
+                style={{ width: 230 }}
+              />
+              <select
+                value={listingPlatformFilter}
+                onChange={e => setListingPlatformFilter(e.target.value)}
+                className="tbl-select"
+              >
+                <option value="all">All Platforms</option>
+                <option value="amazon">Amazon India</option>
+                <option value="flipkart">Flipkart</option>
+                <option value="meesho">Meesho</option>
+              </select>
+              <select
+                value={listingStatusFilter}
+                onChange={e => setListingStatusFilter(e.target.value)}
+                className="tbl-select"
+              >
+                <option value="all">All Orders & Leads</option>
+                <option value="paid_only">Paid Orders Only</option>
+                <option value="awaiting_payment">Unpaid / Leads Only</option>
+                <option value="pending">Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="completed">Completed</option>
+              </select>
+              <button onClick={fetchListingOrders} className="hdr-btn">
+                <RefreshCw size={13} /> Refresh
+              </button>
+            </div>
+          </div>
+
+          <div className="panel" style={{ padding: 0, overflow: "hidden" }}>
+            {listingOrdersLoading ? (
+              <div style={{ display: "flex", justifyContent: "center", padding: 60 }}>
+                <div style={{ width: 32, height: 32, borderRadius: "50%", border: "3px solid #e2e8f0", borderTop: "3px solid #4f46e5", animation: "spin 0.8s linear infinite" }} />
+              </div>
+            ) : (
+              <div className="table-scroll-container">
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr style={{ background: "#f8fafc" }}>
+                      {["Order #", "Customer", "WhatsApp", "Platform", "Bought", "Done (Update Count)", "Amount & Rate", "Wallet Bal.", "Status", "Date"].map(h => (
+                        <th
+                          key={h}
+                          style={{
+                            padding: "10px 14px",
+                            textAlign: "left",
+                            fontSize: 10,
+                            fontWeight: 700,
+                            color: "#94a3b8",
+                            textTransform: "uppercase",
+                            letterSpacing: "0.08em",
+                            whiteSpace: "nowrap",
+                            borderBottom: "1px solid #f1f5f9"
+                          }}
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {listingOrders
+                      .filter(o => {
+                        if (listingPlatformFilter !== "all" && o.platform.toLowerCase() !== listingPlatformFilter) return false;
+                        if (listingStatusFilter === "paid_only" && o.status === "awaiting_payment") return false;
+                        if (listingStatusFilter !== "all" && listingStatusFilter !== "paid_only" && o.status !== listingStatusFilter) return false;
+                        if (listingOrdersSearch) {
+                          const q = listingOrdersSearch.toLowerCase();
+                          const match =
+                            o.contact_full_name?.toLowerCase().includes(q) ||
+                            o.user_email?.toLowerCase().includes(q) ||
+                            o.contact_mobile?.includes(q) ||
+                            o.batch_id?.toLowerCase().includes(q) ||
+                            String(o.id).includes(q);
+                          if (!match) return false;
+                        }
+                        return true;
+                      })
+                      .map(order => {
+                        const p = order.platform.toLowerCase();
+                        const platStyle =
+                          p === "amazon"
+                            ? { bg: "#fff7ed", color: "#c2410c", label: "Amazon India" }
+                            : p === "flipkart"
+                              ? { bg: "#eff6ff", color: "#1d4ed8", label: "Flipkart" }
+                              : { bg: "#fdf2f8", color: "#be185d", label: "Meesho" };
+                        const draftVal = draftDoneMap[order.id] ?? String(order.listings_done);
+                        const isDirty = Number(draftVal) !== order.listings_done;
+
+                        return (
+                          <tr key={order.id} className="tbl-row">
+                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
+                              <span style={{ fontFamily: "monospace", fontSize: 12, fontWeight: 700, background: "#f1f5f9", padding: "2px 8px", borderRadius: 6, color: "#334155" }}>
+                                #{order.id}
+                              </span>
+                              <div style={{ fontSize: 10, color: "#94a3b8", fontFamily: "monospace", marginTop: 2 }}>
+                                {order.batch_id}
+                              </div>
+                            </td>
+
+                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
+                              <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{order.contact_full_name}</div>
+                              <div style={{ fontSize: 11, color: "#64748b" }}>{order.user_email}</div>
+                            </td>
+
+                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap", fontFamily: "monospace", fontSize: 12, fontWeight: 600 }}>
+                              +91 {order.contact_mobile}
+                            </td>
+
+                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
+                              <span style={{ fontSize: 11, fontWeight: 700, background: platStyle.bg, color: platStyle.color, padding: "3px 8px", borderRadius: 6, border: `1px solid ${platStyle.color}25` }}>
+                                {platStyle.label}
+                              </span>
+                            </td>
+
+                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap", fontSize: 13, fontWeight: 800, color: "#0f172a" }}>
+                              {order.listings_bought}
+                            </td>
+
+                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
+                              {order.status === "awaiting_payment" ? (
+                                <span style={{ fontSize: 11, color: "#94a3b8", fontStyle: "italic" }}>
+                                  Not paid
+                                </span>
+                              ) : (
+                                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    value={draftVal}
+                                    onChange={e => {
+                                      const raw = e.target.value.replace(/\D/g, "");
+                                      if (!raw) {
+                                        setDraftDoneMap(prev => ({ ...prev, [order.id]: "" }));
+                                        return;
+                                      }
+                                      const cleaned = Math.min(order.listings_bought, parseInt(raw, 10));
+                                      setDraftDoneMap(prev => ({ ...prev, [order.id]: String(cleaned) }));
+                                    }}
+                                    onBlur={() => {
+                                      if (draftDoneMap[order.id] === "") {
+                                        setDraftDoneMap(prev => ({ ...prev, [order.id]: "0" }));
+                                      }
+                                    }}
+                                    onKeyDown={e => {
+                                      if (e.key === "Enter") handleSaveListingDone(order);
+                                    }}
+                                    className="tbl-input"
+                                    style={{ width: 72, textAlign: "center", fontWeight: 700, padding: "5px 8px" }}
+                                  />
+                                  <button
+                                    onClick={() => handleSaveListingDone(order)}
+                                    disabled={savingOrderId === order.id}
+                                    style={{
+                                      padding: "5px 10px",
+                                      borderRadius: 6,
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      border: "none",
+                                      cursor: "pointer",
+                                      background: isDirty ? "#4f46e5" : "#e2e8f0",
+                                      color: isDirty ? "#ffffff" : "#475569",
+                                    }}
+                                  >
+                                    {savingOrderId === order.id ? "..." : "Save"}
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+
+                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
+                              <div style={{ fontSize: 13, fontWeight: 800, color: "#0f172a" }}>₹{order.amount_inr.toLocaleString("en-IN")}</div>
+                              <div style={{ fontSize: 10, color: "#64748b" }}>@ ₹{order.rate_per_listing}/listing</div>
+                            </td>
+
+                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap", fontSize: 12, fontWeight: 600, color: "#334155" }}>
+                              ₹{order.wallet_balance_inr.toLocaleString("en-IN")}
+                            </td>
+
+                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
+                              {order.status === "completed" ? (
+                                <span style={{ fontSize: 11, fontWeight: 700, color: "#059669", background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "3px 9px", borderRadius: 12, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <CheckCircle2 size={11} /> Completed
+                                </span>
+                              ) : order.status === "in_progress" ? (
+                                <span style={{ fontSize: 11, fontWeight: 700, color: "#2563eb", background: "#eff6ff", border: "1px solid #bfdbfe", padding: "3px 9px", borderRadius: 12, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  In Progress
+                                </span>
+                              ) : order.status === "awaiting_payment" ? (
+                                <span style={{ fontSize: 11, fontWeight: 700, color: "#b45309", background: "#fffbeb", border: "1px solid #fde68a", padding: "3px 9px", borderRadius: 12, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <Clock size={11} /> Unpaid Lead
+                                </span>
+                              ) : (
+                                <span style={{ fontSize: 11, fontWeight: 700, color: "#d97706", background: "#fffbeb", border: "1px solid #fde68a", padding: "3px 9px", borderRadius: 12, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                  <Clock size={11} /> Pending
+                                </span>
+                              )}
+                            </td>
+
+                            <td style={{ padding: "12px 14px", fontSize: 11, color: "#64748b", whiteSpace: "nowrap" }}>
+                              <div>{order.created_at ? new Date(order.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"}</div>
+                              {order.status === "awaiting_payment" && (
+                                <div style={{ fontSize: 10, color: "#d97706", marginTop: 2 }}>
+                                  Closed without paying
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+
+                    {listingOrders.length === 0 && !listingOrdersLoading && (
+                      <tr>
+                        <td colSpan={10} style={{ padding: 48, textAlign: "center", color: "#94a3b8", fontSize: 14 }}>
+                          No listing wallet orders found yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div style={{ padding: "11px 22px", borderTop: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f8fafc" }}>
+              <span style={{ fontSize: 12, color: "#94a3b8" }}>
+                Total: {listingOrders.length} records ({listingOrdersSummary?.total_orders ?? 0} paid, {listingOrdersSummary?.unpaid_leads ?? 0} unpaid leads) · {listingOrdersSummary?.total_listings_done ?? 0} / {listingOrdersSummary?.total_listings_bought ?? 0} listings done
+              </span>
+              <span style={{ fontSize: 11, color: "#cbd5e1", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+                Insydz · Listing Wallet & Tracker
               </span>
             </div>
           </div>

@@ -28,6 +28,7 @@ def _create_all_tables():
     from app.models import legacy_models  # noqa: F401 — registers legacy Base tables
     from app.models import schema_v2      # noqa: F401 — registers schema_v2 Base tables
     from app.models import listing_models # noqa: F401 — registers listing_models Base tables
+    from app.models import listing_service_models # noqa: F401 — registers listing_service_models Base tables
     from app.models import pct_models     # noqa: F401 — registers pct_models Base tables
     from app.models import pct_fk_models  # noqa: F401 — registers pct_fk_models Base tables
     from app.db.models import user_model  # noqa: F401 — registers user_model Base tables
@@ -405,6 +406,13 @@ $$;
 # Public entry point — called from main.py on startup
 # ─────────────────────────────────────────────────────────────────────────────
 
+_ADD_LISTING_COMPLIANCE_COLUMNS_SQL = """
+ALTER TABLE listing_service_orders ADD COLUMN IF NOT EXISTS ip_hash VARCHAR(255);
+ALTER TABLE listing_service_orders ADD COLUMN IF NOT EXISTS user_agent TEXT;
+ALTER TABLE listing_service_orders ADD COLUMN IF NOT EXISTS terms_version VARCHAR(30) DEFAULT 'v1.0_listing_terms';
+ALTER TABLE listing_service_orders ADD COLUMN IF NOT EXISTS consent_agreed BOOLEAN DEFAULT TRUE;
+"""
+
 def run_startup_setup():
     """
     Master setup function. Call once at application startup.
@@ -433,6 +441,7 @@ def run_startup_setup():
         ("INDEXES: Amazon Ads",      _ADD_ADS_INDEXES_SQL),
         ("ALTER TABLE: mobile_number_hash",   _ADD_MOBILE_HASH_COLUMN_SQL),
         ("ALTER TABLE: max_ad_profiles",      _ADD_MAX_PROFILES_SQL),
+        ("ALTER TABLE: listing compliance",   _ADD_LISTING_COMPLIANCE_COLUMNS_SQL),
         ("users VIEW",                        _USERS_VIEW_SQL),
         ("INSERT trigger fn",                 _INSERT_TRIGGER_FN_SQL),
         ("INSERT trigger",                    _INSERT_TRIGGER_SQL),

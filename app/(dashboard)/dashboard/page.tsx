@@ -24,6 +24,7 @@ import {
   Monitor,
   Sparkles,
   ArrowRight,
+  Wallet,
 } from "lucide-react";
 import { useFilters } from "@/components/dashboard/filters-context";
 import { useSubscriptionLimits } from "@/hooks/use-subscription-limits";
@@ -273,13 +274,23 @@ function DashboardContent() {
               </div>
             </div>
 
-            <Button
-              onClick={() => setIsSetupModalOpen(true)}
-              size="sm"
-              className="h-8 px-3.5 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs shrink-0 w-full sm:w-auto flex items-center justify-center gap-1.5"
-            >
-              Get Account Setup <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
+              <Button
+                onClick={() => router.push("/listing-services")}
+                variant="outline"
+                size="sm"
+                className="h-8 px-3.5 text-xs font-bold rounded-lg border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 bg-white dark:bg-slate-900 hover:bg-sky-50 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5"
+              >
+                <Wallet className="w-3.5 h-3.5" /> Order Listings (₹50 / ₹25)
+              </Button>
+              <Button
+                onClick={() => setIsSetupModalOpen(true)}
+                size="sm"
+                className="h-8 px-3.5 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs flex items-center justify-center gap-1.5"
+              >
+                Get Account Setup <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            </div>
           </div>
 
           <ExplorerKpiCards selectedSource={selectedSource} />
