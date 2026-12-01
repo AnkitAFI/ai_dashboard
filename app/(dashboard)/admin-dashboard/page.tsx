@@ -2538,7 +2538,7 @@ export default function AdminDashboard() {
                   ₹{(listingOrdersSummary?.total_revenue_inr ?? 0).toLocaleString("en-IN")}
                 </p>
                 <span style={{ fontSize: 11, color: "#64748b" }}>
-                  Wallet Float: ₹{(listingOrdersSummary?.total_wallet_balance_inr ?? 0).toLocaleString("en-IN")}
+                  From paid listing orders
                 </span>
               </div>
               <div style={{ width: 44, height: 44, borderRadius: 12, background: "linear-gradient(135deg,#6366f1,#4f46e5)", display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
@@ -2638,7 +2638,7 @@ export default function AdminDashboard() {
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
                     <tr style={{ background: "#f8fafc" }}>
-                      {["Order #", "Customer", "WhatsApp", "Platform", "Bought", "Done (Update Count)", "Amount & Rate", "Wallet Bal.", "Status", "Date"].map(h => (
+                      {["Order #", "Customer", "WhatsApp", "Platform", "Bought", "Done (Update Count)", "Amount & Rate", "Status", "Date"].map(h => (
                         <th
                           key={h}
                           style={{
@@ -2773,10 +2773,6 @@ export default function AdminDashboard() {
                               <div style={{ fontSize: 10, color: "#64748b" }}>@ ₹{order.rate_per_listing}/listing</div>
                             </td>
 
-                            <td style={{ padding: "12px 14px", whiteSpace: "nowrap", fontSize: 12, fontWeight: 600, color: "#334155" }}>
-                              ₹{order.wallet_balance_inr.toLocaleString("en-IN")}
-                            </td>
-
                             <td style={{ padding: "12px 14px", whiteSpace: "nowrap" }}>
                               {order.status === "completed" ? (
                                 <span style={{ fontSize: 11, fontWeight: 700, color: "#059669", background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "3px 9px", borderRadius: 12, display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -2811,7 +2807,7 @@ export default function AdminDashboard() {
 
                     {listingOrders.length === 0 && !listingOrdersLoading && (
                       <tr>
-                        <td colSpan={10} style={{ padding: 48, textAlign: "center", color: "#94a3b8", fontSize: 14 }}>
+                        <td colSpan={9} style={{ padding: 48, textAlign: "center", color: "#94a3b8", fontSize: 14 }}>
                           No listing wallet orders found yet.
                         </td>
                       </tr>

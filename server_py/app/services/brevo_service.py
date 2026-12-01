@@ -331,9 +331,8 @@ class BrevoService:
             batch_id = alert_data.get("batch_id", "N/A")
             total_listings = alert_data.get("total_listings", 0)
             total_amount_inr = alert_data.get("total_amount_inr", 0)
-            remaining_balance_inr = alert_data.get("remaining_balance_inr", 0)
-            notes = alert_data.get("notes") or "None"
             items = alert_data.get("items", [])
+            listing_word = "listing" if total_listings == 1 else "listings"
 
             platform_rows = "".join(
                 f"""
@@ -359,11 +358,11 @@ class BrevoService:
                 <tr>
                   <td style="background:#0f172a;padding:22px 26px;color:#ffffff;">
                     <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#38bdf8;margin-bottom:6px;">
-                      Listing Wallet Purchase Alert
+                      Listing Purchase Alert
                     </div>
-                    <h2 style="margin:0;font-size:19px;">New Listing Order from Wallet (#{batch_id})</h2>
+                    <h2 style="margin:0;font-size:19px;">New Product Listing Order (#{batch_id})</h2>
                     <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">
-                      {customer_name} requested {total_listings} listings ({platforms_summary})
+                      {customer_name} ordered {total_listings} {listing_word} ({platforms_summary})
                     </p>
                   </td>
                 </tr>
@@ -383,16 +382,8 @@ class BrevoService:
                         <td style="padding:8px 12px;font-weight:700;border-bottom:1px solid #e2e8f0;">+91 {whatsapp}</td>
                       </tr>
                       <tr>
-                        <td style="padding:8px 12px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Wallet Debited</td>
-                        <td style="padding:8px 12px;font-weight:700;color:#0284c7;border-bottom:1px solid #e2e8f0;">&#8377;{total_amount_inr:,}</td>
-                      </tr>
-                      <tr style="background:#f8fafc;">
-                        <td style="padding:8px 12px;font-weight:600;color:#64748b;border-bottom:1px solid #e2e8f0;">Remaining Wallet Balance</td>
-                        <td style="padding:8px 12px;font-weight:600;border-bottom:1px solid #e2e8f0;">&#8377;{remaining_balance_inr:,}</td>
-                      </tr>
-                      <tr>
-                        <td style="padding:8px 12px;font-weight:600;color:#64748b;">Notes</td>
-                        <td style="padding:8px 12px;">{notes}</td>
+                        <td style="padding:8px 12px;font-weight:600;color:#64748b;">Amount Paid</td>
+                        <td style="padding:8px 12px;font-weight:700;color:#0284c7;">&#8377;{total_amount_inr:,}</td>
                       </tr>
                     </table>
 
@@ -422,7 +413,7 @@ class BrevoService:
             send_smtp_email = sib_api_v3_sdk.SendSmtpEmail(
                 to=recipients,
                 sender={"email": sender_email, "name": sender_name},
-                subject=f"[Listing Wallet Order] {customer_name} bought {total_listings} listings ({platforms_summary}) — ₹{total_amount_inr:,}",
+                subject=f"[Listing Order] {customer_name} bought {total_listings} {listing_word} ({platforms_summary}) — ₹{total_amount_inr:,}",
                 html_content=html_content,
             )
             api_instance.send_transac_email(send_smtp_email)
