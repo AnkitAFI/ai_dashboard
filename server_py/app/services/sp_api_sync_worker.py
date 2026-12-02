@@ -17,53 +17,82 @@ from app.models.schema_v2 import (
 
 logger = logging.getLogger("SPAPISyncWorker")
 logger.setLevel(logging.INFO)
+if not logger.handlers and not logging.getLogger().handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s"))
+    logger.addHandler(_handler)
 
 # ── Amazon SP-API Strict Rate Limits ─────────────────────────────────────────
 # Source: https://developer-docs.amazon.com/sp-api/docs/usage-plans-and-rate-limits
 # Violating these results in 429 TooManyRequests → repeated violations = key suspension.
 #
-#  Orders v0   getOrders              : 0.0167 req/s (1/min), burst 20
-#  Orders v0   getOrderItems          : 0.5 req/s,            burst 30  → min 2.0s between calls
-#  Finances v0 listFinancialEventsForOrder : 0.5 req/s,       burst 30  → min 2.0s between calls
+#  Orders v0   getOrders                   : 0.0167 req/s (1/60s), burst 20
+#  Orders v0   getOrderItems               : 0.5 req/s    (1/2s),  burst 30 → min 2.0s between calls
+#  Finances v0 listFinancialEventsForOrder : 0.5 req/s    (1/2s),  burst 30 → min 2.0s between calls
 #
-ORDER_ITEMS_DELAY  = 2.0   # seconds — getOrderItems       (0.5 req/sec = 1 per 2s)
-FINANCES_DELAY     = 2.5   # seconds — listFinancialEvents (0.5 req/sec; 2.5s gives safe buffer)
-MAX_RETRIES        = 3
+GET_ORDERS_MIN_INTERVAL = 60.0  # seconds between paginated getOrders calls (0.0167 req/s = 1 per 60s)
+GET_ORDERS_429_BACKOFF  = 60.0  # seconds initial backoff on getOrders 429 (matches 60s token restore)
+ORDER_ITEMS_DELAY       = 2.0   # seconds — getOrderItems       (0.5 req/sec = 1 per 2s)
+FINANCES_DELAY          = 2.5   # seconds — listFinancialEvents (0.5 req/sec; 2.5s gives safe buffer)
+ACCOUNT_DELAY           = 2.0   # seconds pause between seller accounts in a cycle
+MAX_RETRIES             = 3
 
-async def execute_sp_api_with_backoff(func, *args, **kwargs):
+
+def _is_permanent_auth_error(exc: Exception) -> bool:
+    """Return True when Amazon LWA/SP-API permanently rejects the stored refresh token."""
+    error_str = str(exc).lower()
+    return "invalid_grant" in error_str or "unauthorized_client" in error_str
+
+
+async def execute_sp_api_with_backoff(func, *args, initial_backoff: float = 5.0, **kwargs):
     """Executes a synchronous SP-API call with exponential backoff on 429 Too Many Requests."""
     retries = 0
-    backoff = 5.0 # Start with 5 seconds backoff
-    
+    backoff = initial_backoff
+
     while retries < MAX_RETRIES:
         try:
             return func(*args, **kwargs)
         except SellingApiException as e:
             error_str = str(e).lower()
             if "429" in error_str or "quotaexceeded" in error_str or "too many requests" in error_str:
-                logger.warning(f"429 Rate Limit Hit. Backing off for {backoff} seconds...")
-                await asyncio.sleep(backoff)
+                wait_seconds = backoff
+                headers = getattr(e, "headers", None) or {}
+                retry_after_raw = headers.get("Retry-After") or headers.get("retry-after")
+                if retry_after_raw is not None:
+                    try:
+                        wait_seconds = max(wait_seconds, float(retry_after_raw))
+                    except (ValueError, TypeError):
+                        pass
+                logger.warning(f"429 Rate Limit Hit. Backing off for {wait_seconds:.1f} seconds...")
+                await asyncio.sleep(wait_seconds)
                 retries += 1
                 backoff *= 2 # Exponential increase
                 continue
             raise
-            
+
     raise Exception("Max retries exceeded on SP-API rate limits.")
 
 async def sync_orders_for_account(db: Session, cred: AmazonSPAPICredential):
-    """Delta syncs orders for a specific seller account."""
+    """Delta syncs orders and fees for a specific seller account."""
     logger.info(f"Starting sync for SP-ID: {cred.selling_partner_id}")
+    sync_started_at = datetime.utcnow()
     
-    # Delta Pull: only get orders since last sync
-    # If first time, pull last 30 days (Data Hoarder protection)
-    # Using timezone-naive comparisons as fallback for now
-    updated_at_naive = cred.updated_at.replace(tzinfo=None) if cred.updated_at.tzinfo else cred.updated_at
-    created_at_naive = cred.created_at.replace(tzinfo=None) if cred.created_at.tzinfo else cred.created_at
+    # Delta Pull:
+    # - First sync (PENDING): pull orders created in the last 30 days (Data Hoarder protection)
+    # - Subsequent syncs: pull orders updated since last sync (LastUpdatedAfter) so both
+    #   brand-new orders and newly shipped orders (when Amazon posts fees) are captured.
+    updated_at_naive = (
+        cred.updated_at.replace(tzinfo=None)
+        if cred.updated_at and cred.updated_at.tzinfo
+        else cred.updated_at
+    )
     
-    if cred.sync_status == "PENDING": # First sync
-        created_after = datetime.utcnow() - timedelta(days=30)
+    is_initial_sync = cred.sync_status == "PENDING" or updated_at_naive is None
+    if is_initial_sync:
+        since_dt = sync_started_at - timedelta(days=30)
     else:
-        created_after = updated_at_naive
+        # Amazon Orders v0 requires timestamps to be at least ~2 minutes in the past.
+        since_dt = min(updated_at_naive, sync_started_at - timedelta(minutes=3))
         
     # Fetch Credentials
     credentials = dict(
@@ -81,13 +110,35 @@ async def sync_orders_for_account(db: Session, cred: AmazonSPAPICredential):
         
         next_token = None
         has_next = True
+        last_get_orders_at = None
         
         # 1. Fetch Orders with Pagination (Max 100 per page)
         while has_next:
+            # Enforce getOrders steady-state rate (0.0167 req/s = 1 req per 60s) across pages
+            if last_get_orders_at is not None:
+                elapsed = time.monotonic() - last_get_orders_at
+                if elapsed < GET_ORDERS_MIN_INTERVAL:
+                    await asyncio.sleep(GET_ORDERS_MIN_INTERVAL - elapsed)
+
+            last_get_orders_at = time.monotonic()
             if next_token:
-                res = await execute_sp_api_with_backoff(orders_api.get_orders, NextToken=next_token)
+                res = await execute_sp_api_with_backoff(
+                    orders_api.get_orders,
+                    initial_backoff=GET_ORDERS_429_BACKOFF,
+                    NextToken=next_token,
+                )
+            elif is_initial_sync:
+                res = await execute_sp_api_with_backoff(
+                    orders_api.get_orders,
+                    initial_backoff=GET_ORDERS_429_BACKOFF,
+                    CreatedAfter=since_dt.isoformat(),
+                )
             else:
-                res = await execute_sp_api_with_backoff(orders_api.get_orders, CreatedAfter=created_after.isoformat())
+                res = await execute_sp_api_with_backoff(
+                    orders_api.get_orders,
+                    initial_backoff=GET_ORDERS_429_BACKOFF,
+                    LastUpdatedAfter=since_dt.isoformat(),
+                )
                 
             orders_data = res.payload.get('Orders', [])
             next_token = res.payload.get('NextToken')
@@ -167,9 +218,9 @@ async def sync_orders_for_account(db: Session, cred: AmazonSPAPICredential):
         logger.error(f"Amazon SP-API Exception for {cred.selling_partner_id}: {e}")
         raise e
     
-    # Mark as synced
+    # Mark as synced using sync_started_at so orders updated mid-sync aren't skipped next cycle
     cred.sync_status = "COMPLETED"
-    cred.updated_at = datetime.utcnow()
+    cred.updated_at = sync_started_at
     db.commit()
     logger.info(f"Completed sync for SP-ID: {cred.selling_partner_id}")
 
@@ -194,13 +245,20 @@ async def run_sync_cycle():
         credentials = db.query(AmazonSPAPICredential).all()
         
         for cred in credentials:
+            if cred.sync_status in ("FAILED", "REVOKED"):
+                logger.debug(f"Skipping {cred.sync_status} SP-ID {cred.selling_partner_id} until re-authorized.")
+                continue
+
             # Check user tier
             sub = db.query(UserSubscription).filter(UserSubscription.user_id == cred.user_id).first()
             tier = sub.subscription_tier if sub else "free"
             
             sync_interval = get_tier_sync_interval(tier)
-            updated_at_naive = cred.updated_at.replace(tzinfo=None) if cred.updated_at.tzinfo else cred.updated_at
-            time_since_last_sync = datetime.utcnow() - updated_at_naive
+            if cred.updated_at:
+                updated_at_naive = cred.updated_at.replace(tzinfo=None) if cred.updated_at.tzinfo else cred.updated_at
+                time_since_last_sync = datetime.utcnow() - updated_at_naive
+            else:
+                time_since_last_sync = sync_interval
             
             if time_since_last_sync >= sync_interval or cred.sync_status == "PENDING":
                 try:
@@ -208,8 +266,14 @@ async def run_sync_cycle():
                 except Exception as e:
                     logger.error(f"Failed to sync SP-ID {cred.selling_partner_id}: {e}")
                     db.rollback()  # Reset the aborted database transaction
-                    cred.sync_status = "FAILED"
-                    db.commit()
+                    if _is_permanent_auth_error(e):
+                        logger.warning(
+                            f"SP-ID {cred.selling_partner_id} token rejected permanently; marking FAILED until re-authorized."
+                        )
+                        cred.sync_status = "FAILED"
+                        cred.updated_at = datetime.utcnow()
+                        db.commit()
+                await asyncio.sleep(ACCOUNT_DELAY)
             else:
                 logger.debug(f"SP-ID {cred.selling_partner_id} is up to date (Tier: {tier})")
                 
