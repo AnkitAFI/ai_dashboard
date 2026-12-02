@@ -78,7 +78,7 @@ const schemaAgencyClientReportingAutomation = {
           "@type": "ListItem",
           position: 3,
           name: "Agency Tools",
-          item: "https://insydz.com/blog/agency-tools",
+          item: "https://insydz.com/resources/expert-blog",
         },
         {
           "@type": "ListItem",

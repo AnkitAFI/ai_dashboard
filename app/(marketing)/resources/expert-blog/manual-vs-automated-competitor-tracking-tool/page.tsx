@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Manual vs Automated Competitor Tracking: What Works in 2026?",
   description: "Manual price tracking in Excel vs AI-powered automated competitor tracking — which actually works for Indian ecommerce sellers in 2026?",
   alternates: {
-    canonical: "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool",
+    canonical: "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool-tool",
   },
 };
 
@@ -30,26 +30,26 @@ const schemaManualVsAuto = {
     },
     {
       "@type": "WebPage",
-      "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking",
-      "url": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking",
+      "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool",
+      "url": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool",
       "name": "Manual vs Automated Competitor Tracking: What Works in 2026?",
       "description": "Manual price tracking in Excel vs AI-powered automated competitor tracking — which actually works for Indian ecommerce sellers in 2026?",
       "isPartOf": { "@type": "WebSite", "name": "Insydz", "url": "https://insydz.com" },
-      "breadcrumb": { "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking#breadcrumb" }
+      "breadcrumb": { "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool#breadcrumb" }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking#breadcrumb",
+      "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool#breadcrumb",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Home",         "item": "https://insydz.com" },
         { "@type": "ListItem", "position": 2, "name": "Resources",    "item": "https://insydz.com/resources" },
         { "@type": "ListItem", "position": 3, "name": "Expert Blog",  "item": "https://insydz.com/resources/expert-blog" },
-        { "@type": "ListItem", "position": 4, "name": "Manual vs Automated Competitor Tracking", "item": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking" }
+        { "@type": "ListItem", "position": 4, "name": "Manual vs Automated Competitor Tracking", "item": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool" }
       ]
     },
     {
       "@type": "BlogPosting",
-      "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking#article",
+      "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool#article",
       "headline": "Manual vs Automated Competitor Tracking: What Works in 2026?",
       "description": "Indian ecommerce sellers spend 3–5 hours daily tracking competitor prices in Excel and still react 24 hours too late.",
       "image": "https://insydz.com/assets/images/blog/manual-vs-automated-competitor-tracking.png",
@@ -63,7 +63,7 @@ const schemaManualVsAuto = {
     },
     {
       "@type": "FAQPage",
-      "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking#faq",
+      "@id": "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool#faq",
       "mainEntity": [
         { "@type": "Question", "name": "Is manual price tracking still worth it for Indian ecommerce sellers in 2026?", "acceptedAnswer": { "@type": "Answer", "text": "Manual price tracking in Excel is still viable for sellers at the very early stage — 1–5 SKUs, low-competition categories, or pre-revenue validation. For any seller beyond that threshold, the true cost of manual tracking typically exceeds ₹50,000/month." } },
         { "@type": "Question", "name": "How does automated competitor tracking actually work for Amazon.in sellers?", "acceptedAnswer": { "@type": "Answer", "text": "Automated competitor tracking tools use crawlers or APIs to pull live price data from Amazon.in, Flipkart, and Meesho listings every 15–60 minutes." } }

@@ -31,13 +31,13 @@ const schemaAmazonZeroReferralFee = {
       },
       breadcrumb: {
         "@id":
-          "https://insydz.com/blog/amazon-zero-referral-fee-undercutting-india-2026#breadcrumb",
+          "https://insydz.com/resources/expert-blog/amazon-zero-referral-fee-undercutting-india-2026#breadcrumb",
       },
     },
     {
       "@type": "BreadcrumbList",
       "@id":
-        "https://insydz.com/blog/amazon-zero-referral-fee-undercutting-india-2026#breadcrumb",
+        "https://insydz.com/resources/expert-blog/amazon-zero-referral-fee-undercutting-india-2026#breadcrumb",
       itemListElement: [
         {
           "@type": "ListItem",
@@ -55,14 +55,14 @@ const schemaAmazonZeroReferralFee = {
           "@type": "ListItem",
           position: 3,
           name: "Amazon Zero Referral Fee Undercutting India 2026: How to Rebuild Your Pricing Strategy and Keep More Profit",
-          item: "https://insydz.com/blog/amazon-zero-referral-fee-undercutting-india-2026",
+          item: "https://insydz.com/resources/expert-blog/amazon-zero-referral-fee-undercutting-india-2026",
         },
       ],
     },
     {
       "@type": "BlogPosting",
       "@id":
-        "https://insydz.com/blog/amazon-zero-referral-fee-undercutting-india-2026#article",
+        "https://insydz.com/resources/expert-blog/amazon-zero-referral-fee-undercutting-india-2026#article",
       headline:
         "Amazon Zero Referral Fee Undercutting India 2026: How to Rebuild Your Pricing Strategy and Keep More Profit",
       description:
@@ -79,7 +79,7 @@ const schemaAmazonZeroReferralFee = {
       dateModified: "2026-06-12",
       mainEntityOfPage: {
         "@id":
-          "https://insydz.com/blog/amazon-zero-referral-fee-undercutting-india-2026",
+          "https://insydz.com/resources/expert-blog/amazon-zero-referral-fee-undercutting-india-2026",
       },
       keywords: [
         "Amazon zero referral fee India",
@@ -96,7 +96,7 @@ const schemaAmazonZeroReferralFee = {
     {
       "@type": "FAQPage",
       "@id":
-        "https://insydz.com/blog/amazon-zero-referral-fee-undercutting-india-2026#faq",
+        "https://insydz.com/resources/expert-blog/amazon-zero-referral-fee-undercutting-india-2026#faq",
       mainEntity: [
         {
           "@type": "Question",

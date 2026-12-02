@@ -65,7 +65,7 @@ const schemaAmazonIndiaPriceWarStrategy = {
     },
     {
       "@type": "Article",
-      "@id": "https://insydz.com/blog/amazon-india-price-war-strategy#article",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy#article",
       headline:
         "Stuck in an Amazon India Price War? How to Compete Without Racing to the Bottom",
       author: {

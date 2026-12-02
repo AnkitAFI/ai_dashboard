@@ -61,8 +61,8 @@ const schemaManualVsAuto = {
     {
       "@type": "WebPage",
       "@id":
-        "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking",
-      url: "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking",
+        "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool",
+      url: "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool",
       name: "Manual vs Automated Competitor Tracking: What Works in 2026?",
       description:
         "Manual price tracking in Excel vs AI-powered automated competitor tracking — which actually works for Indian ecommerce sellers in 2026?",
@@ -73,13 +73,13 @@ const schemaManualVsAuto = {
       },
       breadcrumb: {
         "@id":
-          "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking#breadcrumb",
+          "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool#breadcrumb",
       },
     },
     {
       "@type": "BreadcrumbList",
       "@id":
-        "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking#breadcrumb",
+        "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool#breadcrumb",
       itemListElement: [
         {
           "@type": "ListItem",
@@ -103,14 +103,14 @@ const schemaManualVsAuto = {
           "@type": "ListItem",
           position: 4,
           name: "Manual vs Automated Competitor Tracking",
-          item: "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking",
+          item: "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool",
         },
       ],
     },
     {
       "@type": "BlogPosting",
       "@id":
-        "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking#article",
+        "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool#article",
       headline: "Manual vs Automated Competitor Tracking: What Works in 2026?",
       description:
         "Indian ecommerce sellers spend 3–5 hours daily tracking competitor prices in Excel and still react 24 hours too late. A data-backed comparison of manual vs AI-powered automated competitor tracking for Indian sellers.",
@@ -140,7 +140,7 @@ const schemaManualVsAuto = {
     {
       "@type": "FAQPage",
       "@id":
-        "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking#faq",
+        "https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool#faq",
       mainEntity: [
         {
           "@type": "Question",

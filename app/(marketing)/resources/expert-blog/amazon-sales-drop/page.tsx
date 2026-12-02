@@ -30,13 +30,13 @@ const schemaAmazonSalesDrop = {
       },
       breadcrumb: {
         "@id":
-          "https://insydz.com/blog/why-did-my-amazon-india-sales-drop-suddenly#breadcrumb",
+          "https://insydz.com/resources/expert-blog/why-did-my-amazon-india-sales-drop-suddenly#breadcrumb",
       },
     },
     {
       "@type": "BreadcrumbList",
       "@id":
-        "https://insydz.com/blog/why-did-my-amazon-india-sales-drop-suddenly#breadcrumb",
+        "https://insydz.com/resources/expert-blog/why-did-my-amazon-india-sales-drop-suddenly#breadcrumb",
       itemListElement: [
         {
           "@type": "ListItem",
@@ -54,14 +54,14 @@ const schemaAmazonSalesDrop = {
           "@type": "ListItem",
           position: 3,
           name: "Why Did My Amazon India Sales Drop Suddenly? A Step-by-Step Diagnosis Guide",
-          item: "https://insydz.com/blog/why-did-my-amazon-india-sales-drop-suddenly",
+          item: "https://insydz.com/resources/expert-blog/why-did-my-amazon-india-sales-drop-suddenly",
         },
       ],
     },
     {
       "@type": "BlogPosting",
       "@id":
-        "https://insydz.com/blog/why-did-my-amazon-india-sales-drop-suddenly#article",
+        "https://insydz.com/resources/expert-blog/why-did-my-amazon-india-sales-drop-suddenly#article",
       headline:
         "Why Did My Amazon India Sales Drop Suddenly? A Step-by-Step Diagnosis Guide",
       description:
@@ -78,7 +78,7 @@ const schemaAmazonSalesDrop = {
       dateModified: "2026-06-23",
       mainEntityOfPage: {
         "@id":
-          "https://insydz.com/blog/why-did-my-amazon-india-sales-drop-suddenly",
+          "https://insydz.com/resources/expert-blog/why-did-my-amazon-india-sales-drop-suddenly",
       },
       keywords: [
         "Amazon sales drop",
@@ -94,7 +94,7 @@ const schemaAmazonSalesDrop = {
     {
       "@type": "FAQPage",
       "@id":
-        "https://insydz.com/blog/why-did-my-amazon-india-sales-drop-suddenly#faq",
+        "https://insydz.com/resources/expert-blog/why-did-my-amazon-india-sales-drop-suddenly#faq",
       mainEntity: [
         {
           "@type": "Question",

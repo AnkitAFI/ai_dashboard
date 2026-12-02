@@ -176,7 +176,7 @@ const SCHEMAS = [
         "@type": "ListItem",
         "position": 3,
         "name": "Seller Tools",
-        "item": "https://insydz.com/blog/seller-tools"
+        "item": "https://insydz.com/resources/expert-blog"
       },
       {
         "@type": "ListItem",

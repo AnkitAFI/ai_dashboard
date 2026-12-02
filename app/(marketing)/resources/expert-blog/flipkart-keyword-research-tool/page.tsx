@@ -70,7 +70,7 @@ const schemaFlipkartKeyword = {
           "@type": "ListItem",
           position: 3,
           name: "Flipkart Seller Tools",
-          item: "https://insydz.com/blog/flipkart-sellers",
+          item: "https://insydz.com/resources/expert-blog",
         },
         {
           "@type": "ListItem",

@@ -1577,7 +1577,7 @@ export default function AmazonVsFlipkartIndiaSellers() {
               the single highest-leverage decision most sellers aren't making
               deliberately, as{" "}
               <a
-                href="https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking"
+                href="https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool"
                 className="al"
                 title="Amazon Flipkart profit margins"
               >

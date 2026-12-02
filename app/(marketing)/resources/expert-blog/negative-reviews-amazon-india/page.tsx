@@ -31,12 +31,12 @@ const schemaNegativeReviewsAmazonIndia = {
         "@id": "https://insydz.com/#organization"
       },
       "breadcrumb": {
-        "@id": "https://insydz.com/blog/negative-amazon-india-reviews-stop-compounding#breadcrumb"
+        "@id": "https://insydz.com/resources/expert-blog/negative-amazon-india-reviews-stop-compounding#breadcrumb"
       }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://insydz.com/blog/negative-amazon-india-reviews-stop-compounding#breadcrumb",
+      "@id": "https://insydz.com/resources/expert-blog/negative-amazon-india-reviews-stop-compounding#breadcrumb",
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -54,13 +54,13 @@ const schemaNegativeReviewsAmazonIndia = {
           "@type": "ListItem",
           "position": 3,
           "name": "How Negative Reviews Are Silently Killing Your Amazon India Sales, and How to Stop It Before It Compounds",
-          "item": "https://insydz.com/blog/negative-amazon-india-reviews-stop-compounding"
+          "item": "https://insydz.com/resources/expert-blog/negative-amazon-india-reviews-stop-compounding"
         }
       ]
     },
     {
       "@type": "BlogPosting",
-      "@id": "https://insydz.com/blog/negative-amazon-india-reviews-stop-compounding#article",
+      "@id": "https://insydz.com/resources/expert-blog/negative-amazon-india-reviews-stop-compounding#article",
       "headline": "How Negative Reviews Are Silently Killing Your Amazon India Sales, and How to Stop It Before It Compounds",
       "description": "You have 23 reviews. You read 3 of them. The other 20 contain a pattern about your product you have not read and cannot see until it is mapped out. Verify exact wording.",
       "image": "/Negative Reviews Impact Amazon India Sales_Blog_Banner.png",
@@ -74,7 +74,7 @@ const schemaNegativeReviewsAmazonIndia = {
       "datePublished": "2026-06-26",
       "dateModified": "2026-06-26",
       "mainEntityOfPage": {
-        "@id": "https://insydz.com/blog/negative-amazon-india-reviews-stop-compounding"
+        "@id": "https://insydz.com/resources/expert-blog/negative-amazon-india-reviews-stop-compounding"
       },
       "keywords": [
         "Amazon negative reviews",
@@ -90,7 +90,7 @@ const schemaNegativeReviewsAmazonIndia = {
     },
     {
       "@type": "FAQPage",
-      "@id": "https://insydz.com/blog/negative-amazon-india-reviews-stop-compounding#faq",
+      "@id": "https://insydz.com/resources/expert-blog/negative-amazon-india-reviews-stop-compounding#faq",
       "mainEntity": [
         {
           "@type": "Question",

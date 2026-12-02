@@ -28,12 +28,12 @@ const schemaFlipkartSellerAnalyticsTool = {
         "@id": "https://insydz.com/#organization"
       },
       "breadcrumb": {
-        "@id": "https://insydz.com/blog/flipkart-seller-analytics-tool-india-2026#breadcrumb"
+        "@id": "https://insydz.com/resources/expert-blog/flipkart-seller-analytics-tool-india-2026#breadcrumb"
       }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://insydz.com/blog/flipkart-seller-analytics-tool-india-2026#breadcrumb",
+      "@id": "https://insydz.com/resources/expert-blog/flipkart-seller-analytics-tool-india-2026#breadcrumb",
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -51,13 +51,13 @@ const schemaFlipkartSellerAnalyticsTool = {
           "@type": "ListItem",
           "position": 3,
           "name": "The Flipkart Analytics Tool Built for Indian Sellers in 2026",
-          "item": "https://insydz.com/blog/flipkart-seller-analytics-tool-india-2026"
+          "item": "https://insydz.com/resources/expert-blog/flipkart-seller-analytics-tool-india-2026"
         }
       ]
     },
     {
       "@type": "BlogPosting",
-      "@id": "https://insydz.com/blog/flipkart-seller-analytics-tool-india-2026#article",
+      "@id": "https://insydz.com/resources/expert-blog/flipkart-seller-analytics-tool-india-2026#article",
       "headline": "The Flipkart Analytics Tool Built for Indian Sellers in 2026",
       "description": "Track competitor prices, monitor search rankings, and decode the Flipkart algorithm all in one dashboard. India's Flipkart seller analytics tool for pricing, rankings, and keyword rank movements.",
       "image": "https://insydz.com/Flip_image_1.png",
@@ -71,7 +71,7 @@ const schemaFlipkartSellerAnalyticsTool = {
       "datePublished": "2026-06-04",
       "dateModified": "2026-06-04",
       "mainEntityOfPage": {
-        "@id": "https://insydz.com/blog/flipkart-seller-analytics-tool-india-2026"
+        "@id": "https://insydz.com/resources/expert-blog/flipkart-seller-analytics-tool-india-2026"
       },
       "keywords": [
         "Flipkart seller analytics tool",
@@ -86,7 +86,7 @@ const schemaFlipkartSellerAnalyticsTool = {
     },
     {
       "@type": "FAQPage",
-      "@id": "https://insydz.com/blog/flipkart-seller-analytics-tool-india-2026#faq",
+      "@id": "https://insydz.com/resources/expert-blog/flipkart-seller-analytics-tool-india-2026#faq",
       "mainEntity": [
         {
           "@type": "Question",

@@ -1481,7 +1481,7 @@ export default function BestCompetitorPriceTrackingToolsIndia() {
             <div className="box box-green">
               <div className="box-label">
                 <a
-                  href="https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking"
+                  href="https://insydz.com/resources/expert-blog/manual-vs-automated-competitor-tracking-tool"
                   style={{ color: "#16A34A", textDecoration: "underline" }}
                 >
                   manual vs automated competitor tracking

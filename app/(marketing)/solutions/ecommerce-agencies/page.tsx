@@ -28,7 +28,7 @@ const SCHEMAS = [
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://insydz.com" },
       { "@type": "ListItem", "position": 2, "name": "Solutions", "item": "https://insydz.com/solutions" },
-      { "@type": "ListItem", "position": 3, "name": "Agencies", "item": "https://insydz.com/solutions/agencies" }
+      { "@type": "ListItem", "position": 3, "name": "Ecommerce Agencies", "item": "https://insydz.com/solutions/ecommerce-agencies" }
     ]
   },
   {

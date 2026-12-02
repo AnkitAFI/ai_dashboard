@@ -1,44 +1,55 @@
 import { Metadata } from "next";
 import OurVisionContent from "./our-vision-content";
+import { graph, page, toScript } from "@/lib/schema";
 
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "Our Vision — Building the Intelligence Layer for Indian E-commerce",
-  description: "Discover the vision behind Insydz. We're building the intelligence backbone for Indian marketplace sellers to power smarter pricing, research, and growth decisions.",
+  description:
+    "Discover the vision behind Insydz. We're building the intelligence backbone for Indian marketplace sellers to power smarter pricing, research, and growth decisions.",
   alternates: {
     canonical: "https://insydz.com/about/our-vision",
   },
+  openGraph: {
+    title: "Our Vision — Building the Intelligence Layer for Indian E-commerce",
+    description:
+      "Discover the vision behind Insydz. We're building the intelligence backbone for Indian marketplace sellers to power smarter pricing, research, and growth decisions.",
+    url: "https://insydz.com/about/our-vision",
+    siteName: "Insydz",
+    locale: "en_IN",
+    type: "website",
+    images: [
+      {
+        url: "https://insydz.com/logo.png",
+        width: 1200,
+        height: 630,
+        alt: "Insydz Vision",
+      },
+    ],
+  },
 };
 
-const SCHEMAS = [
-  {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    "@id": "https://insydz.com/about/our-vision#webpage",
-    "url": "https://insydz.com/about/our-vision",
-    "name": "Our Vision — Building the Intelligence Layer for Indian E-commerce",
-    "description": "Discover the vision behind Insydz. We're building the intelligence backbone for Indian marketplace sellers to power smarter pricing, research, and growth decisions.",
-    "breadcrumb": { "@id": "https://insydz.com/about/our-vision#breadcrumb" }
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "@id": "https://insydz.com/about/our-vision#breadcrumb",
-    "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://insydz.com" },
-      { "@type": "ListItem", "position": 2, "name": "About", "item": "https://insydz.com/about" },
-      { "@type": "ListItem", "position": 3, "name": "Our Vision", "item": "https://insydz.com/about/our-vision" }
-    ]
-  }
-];
+const visionSchema = graph(
+  page({
+    path: "/about/our-vision",
+    name: "Our Vision — Building the Intelligence Layer for Indian E-commerce",
+    description:
+      "Discover the vision behind Insydz. We're building the intelligence backbone for Indian marketplace sellers to power smarter pricing, research, and growth decisions.",
+    type: "AboutPage",
+    crumbs: [
+      { name: "Home", path: "/" },
+      { name: "Our Vision", path: "/about/our-vision" },
+    ],
+  })
+);
 
 export default function Page() {
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(SCHEMAS) }}
+        dangerouslySetInnerHTML={{ __html: toScript(visionSchema) }}
       />
       <OurVisionContent />
     </>

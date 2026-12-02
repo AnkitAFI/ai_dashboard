@@ -30,12 +30,12 @@ const schemaAmazonListingNotRanking = {
         "@id": "https://insydz.com/#organization"
       },
       "breadcrumb": {
-        "@id": "https://insydz.com/blog/amazon-india-listing-not-ranking-7-reasons#breadcrumb"
+        "@id": "https://insydz.com/resources/expert-blog/amazon-india-listing-not-ranking-7-reasons#breadcrumb"
       }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://insydz.com/blog/amazon-india-listing-not-ranking-7-reasons#breadcrumb",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-india-listing-not-ranking-7-reasons#breadcrumb",
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -53,13 +53,13 @@ const schemaAmazonListingNotRanking = {
           "@type": "ListItem",
           "position": 3,
           "name": "Your Amazon India Listing Is Not Ranking? Here Are 7 Real Reasons Sellers Miss and How to Fix Each",
-          "item": "https://insydz.com/blog/amazon-india-listing-not-ranking-7-reasons"
+          "item": "https://insydz.com/resources/expert-blog/amazon-india-listing-not-ranking-7-reasons"
         }
       ]
     },
     {
       "@type": "BlogPosting",
-      "@id": "https://insydz.com/blog/amazon-india-listing-not-ranking-7-reasons#article",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-india-listing-not-ranking-7-reasons#article",
       "headline": "Your Amazon India Listing Is Not Ranking? Here Are 7 Real Reasons Sellers Miss and How to Fix Each",
       "description": "You optimized your title, added keywords, and you are still on page 2. The problem is almost never what sellers think it is. This guide covers the 7 reasons Indian sellers miss, with a diagnosis check for each. Verify exact wording.",
       "image": "/Blog1_amazon-listing-not-ranking-india_BlogBanner.png",
@@ -73,7 +73,7 @@ const schemaAmazonListingNotRanking = {
       "datePublished": "2026-06-30",
       "dateModified": "2026-06-30",
       "mainEntityOfPage": {
-        "@id": "https://insydz.com/blog/amazon-india-listing-not-ranking-7-reasons"
+        "@id": "https://insydz.com/resources/expert-blog/amazon-india-listing-not-ranking-7-reasons"
       },
       "keywords": [
         "Amazon listing not ranking",
@@ -89,7 +89,7 @@ const schemaAmazonListingNotRanking = {
     },
     {
       "@type": "FAQPage",
-      "@id": "https://insydz.com/blog/amazon-india-listing-not-ranking-7-reasons#faq",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-india-listing-not-ranking-7-reasons#faq",
       "mainEntity": [
         {
           "@type": "Question",

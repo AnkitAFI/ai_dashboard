@@ -28,12 +28,12 @@ const schemaCompetitorUndercutting = {
         "@id": "https://insydz.com/#organization"
       },
       "breadcrumb": {
-        "@id": "https://insydz.com/blog/competitor-undercutting-amazon-india-price#breadcrumb"
+        "@id": "https://insydz.com/resources/expert-blog/competitor-undercutting-amazon-india-price#breadcrumb"
       }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://insydz.com/blog/competitor-undercutting-amazon-india-price#breadcrumb",
+      "@id": "https://insydz.com/resources/expert-blog/competitor-undercutting-amazon-india-price#breadcrumb",
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -51,13 +51,13 @@ const schemaCompetitorUndercutting = {
           "@type": "ListItem",
           "position": 3,
           "name": "How to Know If a Competitor Is Undercutting Your Price on Amazon India and What to Do About It",
-          "item": "https://insydz.com/blog/competitor-undercutting-amazon-india-price"
+          "item": "https://insydz.com/resources/expert-blog/competitor-undercutting-amazon-india-price"
         }
       ]
     },
     {
       "@type": "BlogPosting",
-      "@id": "https://insydz.com/blog/competitor-undercutting-amazon-india-price#article",
+      "@id": "https://insydz.com/resources/expert-blog/competitor-undercutting-amazon-india-price#article",
       "headline": "How to Know If a Competitor Is Undercutting Your Price on Amazon India and What to Do About It",
       "description": "Amazon India sellers do not get a notification when a competitor drops their price. By the time you notice, you have already lost hours of Buy Box time. Verify exact wording.",
       "image": "/Banner_competitor-undercutting-amazon-india.png",
@@ -71,7 +71,7 @@ const schemaCompetitorUndercutting = {
       "datePublished": "2026-06-18 ",
       "dateModified": "2026-06-18",
       "mainEntityOfPage": {
-        "@id": "https://insydz.com/blog/competitor-undercutting-amazon-india-price"
+        "@id": "https://insydz.com/resources/expert-blog/competitor-undercutting-amazon-india-price"
       },
       "keywords": [
         "Amazon price undercutting",
@@ -86,7 +86,7 @@ const schemaCompetitorUndercutting = {
     },
     {
       "@type": "FAQPage",
-      "@id": "https://insydz.com/blog/competitor-undercutting-amazon-india-price#faq",
+      "@id": "https://insydz.com/resources/expert-blog/competitor-undercutting-amazon-india-price#faq",
       "mainEntity": [
         {
           "@type": "Question",

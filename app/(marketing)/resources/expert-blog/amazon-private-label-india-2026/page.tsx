@@ -28,12 +28,12 @@ const schemaPrivateLabelComplete = {
         "@id": "https://insydz.com/#organization"
       },
       "breadcrumb": {
-        "@id": "https://insydz.com/blog/amazon-private-label-guide-india-2026#breadcrumb"
+        "@id": "https://insydz.com/resources/expert-blog/amazon-private-label-guide-india-2026#breadcrumb"
       }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://insydz.com/blog/amazon-private-label-guide-india-2026#breadcrumb",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-private-label-guide-india-2026#breadcrumb",
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -51,13 +51,13 @@ const schemaPrivateLabelComplete = {
           "@type": "ListItem",
           "position": 3,
           "name": "How to Launch a Private Label on Amazon India in 2026: The Complete Seller's Playbook",
-          "item": "https://insydz.com/blog/amazon-private-label-guide-india-2026"
+          "item": "https://insydz.com/resources/expert-blog/amazon-private-label-guide-india-2026"
         }
       ]
     },
     {
       "@type": "BlogPosting",
-      "@id": "https://insydz.com/blog/amazon-private-label-guide-india-2026#article",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-private-label-guide-india-2026#article",
       "headline": "How to Launch a Private Label on Amazon India in 2026: The Complete Seller's Playbook",
       "description": "A complete playbook to launch a private label on Amazon India, covering product sourcing, brand registry, packaging, launch strategy, and margin math for D2C sellers.",
       "image": "https://insydz.com/build-your-brand.png",
@@ -71,7 +71,7 @@ const schemaPrivateLabelComplete = {
       "datePublished": "2026-05-28",
       "dateModified": "2026-05-28",
       "mainEntityOfPage": {
-        "@id": "https://insydz.com/blog/amazon-private-label-guide-india-2026"
+        "@id": "https://insydz.com/resources/expert-blog/amazon-private-label-guide-india-2026"
       },
       "keywords": [
         "Amazon private label India",
@@ -86,7 +86,7 @@ const schemaPrivateLabelComplete = {
     },
     {
       "@type": "FAQPage",
-      "@id": "https://insydz.com/blog/amazon-private-label-guide-india-2026#faq",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-private-label-guide-india-2026#faq",
       "mainEntity": [
         {
           "@type": "Question",

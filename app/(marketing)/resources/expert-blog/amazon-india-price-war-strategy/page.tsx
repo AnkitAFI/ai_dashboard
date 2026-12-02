@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description:
     "Stuck in an Amazon India price war? Learn 3 proven strategies to compete without racing to the bottom -- differentiate, bundle, or own the mid-range.",
   alternates: {
-    canonical: "https://insydz.com/blog/amazon-india-price-war-strategy",
+    canonical: "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy",
   },
   openGraph: {
     title:
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     description:
       "Stuck in an Amazon India price war? Learn 3 proven strategies to compete without racing to the bottom -- differentiate, bundle, or own the mid-range.",
     type: "article",
-    url: "https://insydz.com/blog/amazon-india-price-war-strategy",
+    url: "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy",
   },
 };
 
@@ -40,8 +40,8 @@ const schemaAmazonIndiaPriceWarStrategy = {
     },
     {
       "@type": "WebPage",
-      "@id": "https://insydz.com/blog/amazon-india-price-war-strategy",
-      url: "https://insydz.com/blog/amazon-india-price-war-strategy",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy",
+      url: "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy",
       name: "How to Survive an Amazon India Price War (2026)",
       description:
         "Stuck in an Amazon India price war? Learn 3 proven strategies to compete without racing to the bottom -- differentiate, bundle, or own the mid-range.",
@@ -52,13 +52,13 @@ const schemaAmazonIndiaPriceWarStrategy = {
       },
       breadcrumb: {
         "@id":
-          "https://insydz.com/blog/amazon-india-price-war-strategy#breadcrumb",
+          "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy#breadcrumb",
       },
     },
     {
       "@type": "BreadcrumbList",
       "@id":
-        "https://insydz.com/blog/amazon-india-price-war-strategy#breadcrumb",
+        "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy#breadcrumb",
       itemListElement: [
         {
           "@type": "ListItem",
@@ -76,19 +76,19 @@ const schemaAmazonIndiaPriceWarStrategy = {
           "@type": "ListItem",
           position: 3,
           name: "Pricing Strategy",
-          item: "https://insydz.com/blog/pricing-strategy",
+          item: "https://insydz.com/resources/expert-blog",
         },
         {
           "@type": "ListItem",
           position: 4,
           name: "Amazon India Price War Strategy",
-          item: "https://insydz.com/blog/amazon-india-price-war-strategy",
+          item: "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy",
         },
       ],
     },
     {
       "@type": "Article",
-      "@id": "https://insydz.com/blog/amazon-india-price-war-strategy#article",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy#article",
       headline:
         "Stuck in an Amazon India Price War? How to Compete Without Racing to the Bottom",
       description:
@@ -102,7 +102,7 @@ const schemaAmazonIndiaPriceWarStrategy = {
       datePublished: "2026-08-06",
       dateModified: "2026-08-06",
       mainEntityOfPage:
-        "https://insydz.com/blog/amazon-india-price-war-strategy",
+        "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy",
       inLanguage: "en-IN",
       about: {
         "@type": "Thing",
@@ -118,7 +118,7 @@ const schemaAmazonIndiaPriceWarStrategy = {
     },
     {
       "@type": "FAQPage",
-      "@id": "https://insydz.com/blog/amazon-india-price-war-strategy#faq",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-india-price-war-strategy#faq",
       mainEntity: [
         {
           "@type": "Question",

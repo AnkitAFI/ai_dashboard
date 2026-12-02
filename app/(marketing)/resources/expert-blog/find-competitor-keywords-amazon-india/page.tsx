@@ -30,12 +30,12 @@ const schemaFindCompetitorKeywords = {
         "@id": "https://insydz.com/#organization"
       },
       "breadcrumb": {
-        "@id": "https://insydz.com/blog/find-every-keyword-amazon-india-competitor-outrank-them#breadcrumb"
+        "@id": "https://insydz.com/resources/expert-blog/find-every-keyword-amazon-india-competitor-outrank-them#breadcrumb"
       }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://insydz.com/blog/find-every-keyword-amazon-india-competitor-outrank-them#breadcrumb",
+      "@id": "https://insydz.com/resources/expert-blog/find-every-keyword-amazon-india-competitor-outrank-them#breadcrumb",
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -53,13 +53,13 @@ const schemaFindCompetitorKeywords = {
           "@type": "ListItem",
           "position": 3,
           "name": "How to Find Every Keyword Your Amazon India Competitor Is Ranking For, and Use It to Outrank Them",
-          "item": "https://insydz.com/blog/find-every-keyword-amazon-india-competitor-outrank-them"
+          "item": "https://insydz.com/resources/expert-blog/find-every-keyword-amazon-india-competitor-outrank-them"
         }
       ]
     },
     {
       "@type": "BlogPosting",
-      "@id": "https://insydz.com/blog/find-every-keyword-amazon-india-competitor-outrank-them#article",
+      "@id": "https://insydz.com/resources/expert-blog/find-every-keyword-amazon-india-competitor-outrank-them#article",
       "headline": "How to Find Every Keyword Your Amazon India Competitor Is Ranking For, and Use It to Outrank Them",
       "description": "Your competitor is ranking for keywords you have never targeted, some of them among your category's highest converting terms. Knowing which ones and acting on it are two very different things. Verify exact wording.",
       "image": "/Blog2_find-competitor-keywords-amazon-india_BlogBanner.png",
@@ -73,7 +73,7 @@ const schemaFindCompetitorKeywords = {
       "datePublished": "2026-07-03 ",
       "dateModified": "2026-07-03",
       "mainEntityOfPage": {
-        "@id": "https://insydz.com/blog/find-every-keyword-amazon-india-competitor-outrank-them"
+        "@id": "https://insydz.com/resources/expert-blog/find-every-keyword-amazon-india-competitor-outrank-them"
       },
       "keywords": [
         "Amazon competitor keywords",
@@ -89,7 +89,7 @@ const schemaFindCompetitorKeywords = {
     },
     {
       "@type": "FAQPage",
-      "@id": "https://insydz.com/blog/find-every-keyword-amazon-india-competitor-outrank-them#faq",
+      "@id": "https://insydz.com/resources/expert-blog/find-every-keyword-amazon-india-competitor-outrank-them#faq",
       "mainEntity": [
         {
           "@type": "Question",

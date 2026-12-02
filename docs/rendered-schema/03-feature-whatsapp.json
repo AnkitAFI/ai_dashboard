@@ -1,0 +1,174 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://insydz.com/#organization",
+      "name": "Insydz",
+      "alternateName": "INSYDZ",
+      "url": "https://insydz.com/",
+      "logo": {
+        "@type": "ImageObject",
+        "@id": "https://insydz.com/#logo",
+        "url": "https://insydz.com/logo.png",
+        "contentUrl": "https://insydz.com/logo.png",
+        "width": 586,
+        "height": 468,
+        "caption": "Insydz"
+      },
+      "image": {
+        "@id": "https://insydz.com/#logo"
+      },
+      "description": "Insydz is an AI powered marketplace analytics platform built for Amazon India and Flipkart sellers. It brings sales, advertising, pricing and competitor data into one dashboard so sellers can see what is working and act on it quickly.",
+      "email": "support@insydz.com",
+      "telephone": "+91-92172-46794",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "506, 5th Floor, ITHUM Tower, Block A, Industrial Area, Sector 62",
+        "addressLocality": "Noida",
+        "addressRegion": "Uttar Pradesh",
+        "postalCode": "201301",
+        "addressCountry": "IN"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "India"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "contactType": "customer support",
+          "email": "support@insydz.com",
+          "telephone": "+91-92172-46794",
+          "areaServed": "IN",
+          "availableLanguage": [
+            "English",
+            "Hindi"
+          ],
+          "hoursAvailable": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday"
+            ],
+            "opens": "09:00",
+            "closes": "18:00"
+          }
+        }
+      ],
+      "sameAs": [
+        "https://www.linkedin.com/company/insydz/",
+        "https://www.instagram.com/growwithinsydz/",
+        "https://x.com/growwithinsydz",
+        "https://www.facebook.com/profile.php?id=61586202582209",
+        "https://www.youtube.com/@growwith_Insydz"
+      ],
+      "knowsAbout": [
+        "Amazon India Seller Central",
+        "Flipkart Marketplace Analytics",
+        "E-commerce Pricing Intelligence",
+        "Competitor Tracking"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://insydz.com/#website",
+      "url": "https://insydz.com/",
+      "name": "Insydz",
+      "alternateName": "Insydz Marketplace Intelligence",
+      "description": "AI powered analytics for Amazon India and Flipkart sellers.",
+      "inLanguage": "en-IN",
+      "publisher": {
+        "@id": "https://insydz.com/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://insydz.com/features/whatsapp-alerts-feature#webpage",
+      "url": "https://insydz.com/features/whatsapp-alerts-feature",
+      "name": "WhatsApp Alerts for Amazon & Flipkart Sellers",
+      "description": "Instant WhatsApp alerts for price drops, stockouts, and review changes.",
+      "isPartOf": {
+        "@id": "https://insydz.com/#website"
+      },
+      "inLanguage": "en-IN",
+      "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "@id": "https://insydz.com#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://insydz.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Features",
+            "item": "https://insydz.com/features"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "WhatsApp Alerts",
+            "item": "https://insydz.com/features/whatsapp-alerts-feature"
+          }
+        ]
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://insydz.com/features/whatsapp-alerts-feature#feature",
+      "name": "Insydz WhatsApp Alerts",
+      "description": "Instant WhatsApp alerts for Amazon & Flipkart sellers.",
+      "applicationCategory": "BusinessApplication",
+      "isPartOf": {
+        "@id": "https://insydz.com/#software"
+      },
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Free",
+          "price": 0,
+          "priceCurrency": "INR"
+        },
+        {
+          "@type": "Offer",
+          "name": "Starter",
+          "price": 499,
+          "priceCurrency": "INR"
+        },
+        {
+          "@type": "Offer",
+          "name": "Basic",
+          "price": 1999,
+          "priceCurrency": "INR"
+        },
+        {
+          "@type": "Offer",
+          "name": "Premium",
+          "price": 2999,
+          "priceCurrency": "INR"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Are WhatsApp alerts available on the free plan?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, included in the free plan."
+          }
+        }
+      ]
+    }
+  ]
+}

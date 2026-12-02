@@ -1,44 +1,55 @@
 import { Metadata } from "next";
 import CareersContent from "./careers-content";
+import { graph, page, toScript } from "@/lib/schema";
 
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "Careers at Insydz — Join Our Team of Builders",
-  description: "Work at Insydz and help build the intelligence layer for Indian e-commerce. Explore open roles in product, engineering, and growth at India's leading analytics platform.",
+  description:
+    "Work at Insydz and help build the intelligence layer for Indian e-commerce. Explore open roles in product, engineering, and growth at India's leading analytics platform.",
   alternates: {
     canonical: "https://insydz.com/about/careers",
   },
+  openGraph: {
+    title: "Careers at Insydz — Join Our Team of Builders",
+    description:
+      "Work at Insydz and help build the intelligence layer for Indian e-commerce. Explore open roles in product, engineering, and growth at India's leading analytics platform.",
+    url: "https://insydz.com/about/careers",
+    siteName: "Insydz",
+    locale: "en_IN",
+    type: "website",
+    images: [
+      {
+        url: "https://insydz.com/logo.png",
+        width: 1200,
+        height: 630,
+        alt: "Careers at Insydz",
+      },
+    ],
+  },
 };
 
-const SCHEMAS = [
-  {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    "@id": "https://insydz.com/about/careers#webpage",
-    "url": "https://insydz.com/about/careers",
-    "name": "Careers at Insydz — Join Our Team of Builders",
-    "description": "Work at Insydz and help build the intelligence layer for Indian e-commerce. Explore open roles in product, engineering, and growth at India's leading analytics platform.",
-    "breadcrumb": { "@id": "https://insydz.com/about/careers#breadcrumb" }
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "@id": "https://insydz.com/about/careers#breadcrumb",
-    "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://insydz.com" },
-      { "@type": "ListItem", "position": 2, "name": "About", "item": "https://insydz.com/about" },
-      { "@type": "ListItem", "position": 3, "name": "Careers", "item": "https://insydz.com/about/careers" }
-    ]
-  }
-];
+const careersSchema = graph(
+  page({
+    path: "/about/careers",
+    name: "Careers at Insydz — Join Our Team of Builders",
+    description:
+      "Work at Insydz and help build the intelligence layer for Indian e-commerce. Explore open roles in product, engineering, and growth at India's leading analytics platform.",
+    type: "AboutPage",
+    crumbs: [
+      { name: "Home", path: "/" },
+      { name: "Careers", path: "/about/careers" },
+    ],
+  })
+);
 
 export default function Page() {
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(SCHEMAS) }}
+        dangerouslySetInnerHTML={{ __html: toScript(careersSchema) }}
       />
       <CareersContent />
     </>

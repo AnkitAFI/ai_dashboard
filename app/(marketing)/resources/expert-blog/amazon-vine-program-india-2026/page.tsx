@@ -28,12 +28,12 @@ const schemaVineProgram = {
         "@id": "https://insydz.com/#organization"
       },
       "breadcrumb": {
-        "@id": "https://insydz.com/blog/amazon-vine-program-india-2026#breadcrumb"
+        "@id": "https://insydz.com/resources/expert-blog/amazon-vine-program-india-2026#breadcrumb"
       }
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://insydz.com/blog/amazon-vine-program-india-2026#breadcrumb",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-vine-program-india-2026#breadcrumb",
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -51,13 +51,13 @@ const schemaVineProgram = {
           "@type": "ListItem",
           "position": 3,
           "name": "Amazon Vine Program for Indian Sellers in 2026: Is It Worth the Cost and How to Get Started",
-          "item": "https://insydz.com/blog/amazon-vine-program-india-2026"
+          "item": "https://insydz.com/resources/expert-blog/amazon-vine-program-india-2026"
         }
       ]
     },
     {
       "@type": "BlogPosting",
-      "@id": "https://insydz.com/blog/amazon-vine-program-india-2026#article",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-vine-program-india-2026#article",
       "headline": "Amazon Vine Program for Indian Sellers in 2026: Is It Worth the Cost and How to Get Started",
       "description": "Amazon Vine costs Rs19,200 for up to 30 verified reviews from Vine Voices. Learn if it is worth it for Indian sellers, eligibility rules, and how to enroll.",
       "image": "https://insydz.com/Amazon-Vine-India-image1.png",
@@ -71,7 +71,7 @@ const schemaVineProgram = {
       "datePublished": "2026-05-22",
       "dateModified": "2026-05-22",
       "mainEntityOfPage": {
-        "@id": "https://insydz.com/blog/amazon-vine-program-india-2026"
+        "@id": "https://insydz.com/resources/expert-blog/amazon-vine-program-india-2026"
       },
       "keywords": [
         "Amazon Vine Program India",
@@ -86,7 +86,7 @@ const schemaVineProgram = {
     },
     {
       "@type": "FAQPage",
-      "@id": "https://insydz.com/blog/amazon-vine-program-india-2026#faq",
+      "@id": "https://insydz.com/resources/expert-blog/amazon-vine-program-india-2026#faq",
       "mainEntity": [
         {
           "@type": "Question",

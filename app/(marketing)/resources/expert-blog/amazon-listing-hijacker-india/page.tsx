@@ -77,7 +77,7 @@ const schemaAmazonListingHijackerIndia = {
           "@type": "ListItem",
           position: 3,
           name: "Account Health",
-          item: "https://insydz.com/blog/account-health",
+          item: "https://insydz.com/resources/expert-blog",
         },
         {
           "@type": "ListItem",
