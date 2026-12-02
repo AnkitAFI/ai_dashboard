@@ -80,7 +80,7 @@ const EXPLORER_SECTIONS: NavSection[] = [
     icon: Rocket,
     items: [
       { href: "/dashboard", label: "Home", icon: Home },
-      { href: "/listing-services", label: "Listing Wallet", icon: Wallet, badge: "NEW" },
+      { href: "/listing-services", label: "Product Listing", icon: Wallet, badge: "NEW" },
     ],
   },
   {
@@ -169,7 +169,7 @@ const SELLER_SECTIONS: NavSection[] = [
     icon: Store,
     items: [
       { href: "/seller/store", label: "Amazon Store Setup", icon: Store },
-      { href: "/listing-services", label: "Listing Wallet", icon: Wallet, badge: "NEW" },
+      { href: "/listing-services", label: "Product Listing", icon: Wallet, badge: "NEW" },
       { href: "/seller/profitability", label: "Profit Tracker", icon: Calculator },
       { href: "/seller/restock", label: "Restock Planner", icon: Package },
       { href: "/seller/reviews", label: "Review Automator", icon: Star },
