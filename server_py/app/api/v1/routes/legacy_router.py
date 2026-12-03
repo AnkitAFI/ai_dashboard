@@ -19182,6 +19182,7 @@ async def sitemap():
         "/resources/expert-blog/amazon-vs-flipkart-new-sellers-2026",
         "/resources/expert-blog/how-to-start-online-selling-business-india",
         "/resources/expert-blog/increase-sales-amazon-india-without-ad-spend",
+        "/resources/expert-blog/what-is-an-asin-on-amazon",
     ]
     
     xml = ['<?xml version="1.0" encoding="UTF-8"?>']
