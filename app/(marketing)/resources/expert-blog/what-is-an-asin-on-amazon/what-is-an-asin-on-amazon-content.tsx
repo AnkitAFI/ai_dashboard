@@ -354,7 +354,7 @@ export default function WhatIsAnAsinOnAmazonContent() {
             <span style={{ color: THEME.highlight }}>
               What Is an ASIN on Amazon
             </span>{" "}
-            and How Do You Create One?
+            and How Do You Create?
           </>
         }
         description={
@@ -365,7 +365,7 @@ export default function WhatIsAnAsinOnAmazonContent() {
         }
         authorName="Vikrant Singh"
         authorUrl="/author/vikrant-singh"
-        publishDate="December 2, 2026"
+        publishDate="December 3, 2026"
         readTime="5 min read"
         bgColor={{
           light: THEME.soft,

@@ -6,9 +6,9 @@ export const dynamic = "force-static";
 const PAGE_URL =
   "https://insydz.com/resources/expert-blog/what-is-an-asin-on-amazon";
 
-const TITLE = "What Is an ASIN on Amazon and How Do You Create One? | Insydz";
+const TITLE = "What Is an ASIN on Amazon and How Do You Create? | Insydz";
 
-const HEADLINE = "What Is an ASIN on Amazon and How Do You Create One?";
+const HEADLINE = "What Is an ASIN on Amazon and How Do You Create?";
 
 const DESCRIPTION =
   "An ASIN is the 10 character code Amazon gives every catalogue product. Learn how to find, match and create ASINs on Amazon India, with SKU and GTIN explained.";

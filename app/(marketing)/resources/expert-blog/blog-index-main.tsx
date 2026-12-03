@@ -60,7 +60,7 @@ type Article = {
 const articles: Article[] = [
   {
     id: "41",
-    title: "What Is an ASIN on Amazon and How Do You Create One?",
+    title: "What Is an ASIN on Amazon and How Do You Create?",
     excerpt:
       "A practical guide to finding, matching and creating ASINs on Amazon India, with SKU and GTIN explained.",
     category: "Seller Guide",
