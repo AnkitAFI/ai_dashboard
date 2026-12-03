@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, BigInteger, Numeric, Text, SmallInteger, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, BigInteger, Numeric, Text, SmallInteger, UniqueConstraint, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.session import Base
@@ -676,3 +676,145 @@ class SellerServiceOrder(Base):
     paid_at = Column(DateTime(timezone=True), nullable=True)
 
     auth = relationship("UserAuth", backref="seller_service_orders")
+
+
+class AmazonSPAPIProductTypeSchema(Base):
+    """Global shared cache for Amazon SP-API Product Type Definitions JSON Schemas."""
+    __tablename__ = "amazon_sp_api_product_type_schemas"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    marketplace_id = Column(String(32), nullable=False, default="A21TJRUUN4KGV")
+    product_type = Column(String(150), nullable=False, index=True)
+    requirements = Column(String(50), nullable=False, default="LISTING")
+    locale = Column(String(20), nullable=False, default="en_IN")
+    schema_version = Column(String(100), nullable=True)
+    schema_json = Column(JSONB, nullable=False)
+    property_groups_json = Column(JSONB, nullable=True)
+    fetched_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        UniqueConstraint(
+            "marketplace_id",
+            "product_type",
+            "requirements",
+            "locale",
+            name="uix_sp_ptd_schema_key",
+        ),
+    )
+
+
+class AmazonSPAPIListingTemplate(Base):
+    """Reusable per-store India compliance & brand default presets."""
+    __tablename__ = "amazon_sp_api_listing_templates"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users_auth.id", ondelete="CASCADE"), nullable=False, index=True)
+    selling_partner_id = Column(String(255), nullable=False, index=True)
+    template_name = Column(String(120), nullable=False)
+    product_type = Column(String(150), nullable=True)
+    defaults_json = Column(JSONB, nullable=False, default=dict)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "selling_partner_id",
+            "template_name",
+            name="uix_sp_listing_template_name",
+        ),
+    )
+
+
+class AmazonSPAPIListingDraft(Base):
+    """Stores SP-API-only listing drafts, variation rows, and pre-flight validation state."""
+    __tablename__ = "amazon_sp_api_listing_drafts"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users_auth.id", ondelete="CASCADE"), nullable=False, index=True)
+    selling_partner_id = Column(String(255), nullable=False, index=True)
+    marketplace_id = Column(String(32), nullable=False, default="A21TJRUUN4KGV")
+
+    sku = Column(String(100), nullable=False, index=True)
+    asin = Column(String(32), nullable=True, index=True)
+    listing_mode = Column(String(40), nullable=False, default="NEW_PRODUCT")
+    parent_sku = Column(String(100), nullable=True, index=True)
+    product_type = Column(String(150), nullable=False)
+    status = Column(String(40), nullable=False, default="DRAFT", index=True)
+
+    attributes_json = Column(JSONB, nullable=False, default=dict)
+    media_urls_json = Column(JSONB, nullable=False, default=list)
+    fee_estimate_json = Column(JSONB, nullable=True)
+    validation_issues_json = Column(JSONB, nullable=True)
+    live_issues_json = Column(JSONB, nullable=True)
+
+    last_validated_at = Column(DateTime(timezone=True), nullable=True)
+    last_synced_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "selling_partner_id", "sku", name="uix_sp_listing_draft_sku"),
+    )
+
+
+class AmazonSPAPIScheduledListing(Base):
+    """Scheduled listing publish/patch queue executed by the 1-minute cron worker."""
+    __tablename__ = "amazon_sp_api_scheduled_listings"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users_auth.id", ondelete="CASCADE"), nullable=False, index=True)
+    selling_partner_id = Column(String(255), nullable=False, index=True)
+    marketplace_id = Column(String(32), nullable=False, default="A21TJRUUN4KGV")
+    draft_id = Column(Integer, ForeignKey("amazon_sp_api_listing_drafts.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    sku = Column(String(100), nullable=False, index=True)
+    action_type = Column(String(40), nullable=False, default="PUT_LISTING")
+    product_type = Column(String(150), nullable=True)
+    payload_json = Column(JSONB, nullable=False, default=dict)
+    patch_operations_json = Column(JSONB, nullable=True)
+
+    scheduled_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    user_timezone = Column(String(64), nullable=False, default="Asia/Kolkata")
+    tier_snapshot = Column(String(20), nullable=False, default="premium")
+
+    status = Column(String(40), nullable=False, default="PENDING", index=True)
+    attempts = Column(Integer, nullable=False, default=0)
+    max_attempts = Column(Integer, nullable=False, default=5)
+    next_retry_at = Column(DateTime(timezone=True), nullable=True)
+
+    locked_by = Column(String(120), nullable=True)
+    locked_at = Column(DateTime(timezone=True), nullable=True)
+    idempotency_key = Column(String(120), nullable=False, unique=True)
+    error_summary = Column(Text, nullable=True)
+    submission_id = Column(Integer, nullable=True, index=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    executed_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        Index("idx_sp_sched_due_queue", "status", "scheduled_at", "next_retry_at"),
+    )
+
+
+class AmazonSPAPIListingSubmission(Base):
+    """Receipt & async feed processing tracker for SP-API listing operations."""
+    __tablename__ = "amazon_sp_api_listing_submissions"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users_auth.id", ondelete="CASCADE"), nullable=False, index=True)
+    selling_partner_id = Column(String(255), nullable=False, index=True)
+    marketplace_id = Column(String(32), nullable=False, default="A21TJRUUN4KGV")
+
+    submission_type = Column(String(40), nullable=False)
+    sku = Column(String(100), nullable=True, index=True)
+    amazon_submission_id = Column(String(120), nullable=True)
+    feed_id = Column(String(120), nullable=True, index=True)
+    feed_document_id = Column(String(255), nullable=True)
+    result_document_id = Column(String(255), nullable=True)
+    status = Column(String(40), nullable=False, default="IN_PROGRESS", index=True)
+    issues_json = Column(JSONB, nullable=True)
+
+    submitted_at = Column(DateTime(timezone=True), server_default=func.now())
+    completed_at = Column(DateTime(timezone=True), nullable=True)

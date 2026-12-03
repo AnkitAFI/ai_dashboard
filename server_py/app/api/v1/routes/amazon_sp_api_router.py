@@ -15,7 +15,11 @@ from app.models.schema_v2 import (
     AmazonSPAPIReviewRules,
     AmazonSPAPIOrderReviewLog,
     AmazonSPAPIRefundReconciliation,
-    AmazonSPAPIReportQueue
+    AmazonSPAPIReportQueue,
+    AmazonSPAPIListingTemplate,
+    AmazonSPAPIListingDraft,
+    AmazonSPAPIScheduledListing,
+    AmazonSPAPIListingSubmission,
 )
 from app.api.deps import get_current_user
 from app.core.config import settings
@@ -181,7 +185,11 @@ def disconnect_sp_api(selling_partner_id: str, current_user = Depends(get_curren
             AmazonSPAPIReviewRules,
             AmazonSPAPIOrderReviewLog,
             AmazonSPAPIRefundReconciliation,
-            AmazonSPAPIReportQueue
+            AmazonSPAPIReportQueue,
+            AmazonSPAPIScheduledListing,
+            AmazonSPAPIListingSubmission,
+            AmazonSPAPIListingDraft,
+            AmazonSPAPIListingTemplate,
         ]
         
         for model in models_to_wipe:
