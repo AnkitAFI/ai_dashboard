@@ -59,6 +59,19 @@ type Article = {
 // Sample articles data
 const articles: Article[] = [
   {
+    id: "41",
+    title: "What Is an ASIN on Amazon and How Do You Create?",
+    excerpt:
+      "A practical guide to finding, matching and creating ASINs on Amazon India, with SKU and GTIN explained.",
+    category: "Seller Guide",
+    readTime: "5 min read",
+    image: "/images/blogs/41-what-is-an-asin-on-amazon/41_blog_image_1.webp",
+    featuredImage:
+      "/images/blogs/41-what-is-an-asin-on-amazon/41_blog_cover_image.webp",
+    route: "/resources/expert-blog/what-is-an-asin-on-amazon",
+    popular: true,
+  },
+  {
     id: "40",
     title:
       "Amazon vs Flipkart: Which Platform Should New Sellers Choose in 2026?",
