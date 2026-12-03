@@ -804,7 +804,7 @@ async def validate_draft_against_amazon(
         return {
             "valid": not has_errors,
             "issues": friendly_issues,
-            "summary": "0 Pre-Check Errors Found — Ready to Publish" if not has_errors else "Please fix the highlighted details below.",
+            "summary": "0 Mistakes Found — Ready to Send to Amazon" if not has_errors else "Please fix the highlighted details below.",
         }
     except Exception as exc:
         raise _handle_sp_api_error(exc, db, cred)

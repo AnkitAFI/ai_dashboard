@@ -161,8 +161,9 @@ async def validate_and_upload_to_r2(
     public_base = settings.R2_PUBLIC_BASE_URL.strip().rstrip("/")
 
     if not all([account_id, access_key, secret_key, bucket, public_base]):
+        logger.error("R2 media upload skipped: missing R2 configuration in environment variables.")
         raise MediaValidationError(
-            "Photo upload storage is not set up yet. Please paste a public https:// photo link instead.",
+            "Photo upload is temporarily unavailable right now. Please try again shortly.",
             status_code=503,
         )
 

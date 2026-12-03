@@ -125,7 +125,16 @@ const ALREADY_RENDERED_STEP_FIELDS = new Set([
   "list_price",
   "fulfillment_availability",
   "product_tax_code",
+  "hsn_code",
 ]);
+
+const INDIAN_GST_PRESETS: { value: string; label: string }[] = [
+  { value: "A_GEN_STANDARD", label: "Standard GST (Usually 18% — Most Products)" },
+  { value: "A_GEN_REDUCED", label: "Reduced GST (Usually 12%)" },
+  { value: "A_GEN_SUPERREDUCED", label: "Low GST (Usually 5%)" },
+  { value: "A_GEN_LUXURY", label: "Higher GST (28%)" },
+  { value: "A_GEN_NOTAX", label: "0% GST (Tax-Exempt Goods)" },
+];
 
 function getDynamicRequiredFields(wizardSchema: any): any[] {
   if (!wizardSchema?.groups) return [];
@@ -417,11 +426,52 @@ export default function ProductListerPage() {
     }
   };
 
+  const formatSafeUserError = (status: number, detail: any, fallbackErr: string): string => {
+    const rawText = typeof detail === "string" ? detail : Array.isArray(detail) ? detail.map((x) => x?.msg || "").join(" ") : "";
+
+    if (status === 401) {
+      return "Your session or Amazon store connection needs to be refreshed. Please check Amazon Store Setup.";
+    }
+    if (status === 403) {
+      if (rawText.includes("upgrade_required")) {
+        setIsPremiumRequired(true);
+        return "This feature is available for Premium and Enterprise plans.";
+      }
+      return "Please connect your Amazon Seller account first.";
+    }
+    if (status === 422 || Array.isArray(detail)) {
+      const joined = JSON.stringify(detail || "").toLowerCase();
+      if (joined.includes("price") || joined.includes("mrp")) {
+        return "Please enter a valid Selling Price and MRP greater than ₹0.";
+      }
+      if (joined.includes("scheduled_at")) {
+        return "Please choose a valid date and time at least 5 minutes from now.";
+      }
+      if (joined.includes("keywords")) {
+        return "Please enter at least 2 letters to search.";
+      }
+      return fallbackErr;
+    }
+
+    const cleaned = sanitizeApiError(detail, fallbackErr);
+    const hasTechnicalLeak = /traceback|exception|sqlalchemy|psycopg|asyncpg|redis|httpx|pydantic|boto|cloudflare|lwa|sp-api|sellingpartner|internal server|database error|upgrade_required|keyerror|typeerror|valueerror|attributeerror|\{|\}|\[object/i.test(cleaned);
+    if (hasTechnicalLeak || (status >= 500 && status !== 503 && status !== 502)) {
+      return fallbackErr;
+    }
+    return cleaned;
+  };
+
   const apiCall = async (url: string, options: RequestInit, fallbackErr: string) => {
-    const res = await fetch(url, { credentials: "include", ...options });
+    let res: Response;
+    try {
+      res = await fetch(url, { credentials: "include", ...options });
+    } catch (err: any) {
+      if (err?.name === "AbortError") throw err;
+      throw new Error("Could not connect right now. Please check your internet and try again.");
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(sanitizeApiError(data?.detail, fallbackErr));
+      throw new Error(formatSafeUserError(res.status, data?.detail, fallbackErr));
     }
     return data;
   };
@@ -630,19 +680,15 @@ export default function ProductListerPage() {
       const fd = new FormData();
       fd.append("file", file);
       fd.append("is_main_image", String(isMain));
-      const res = await fetch(`${API_BASE_URL}/api/amazon-sp-api/listings/${selectedSpId}/images/validate`, {
-        method: "POST",
-        credentials: "include",
-        body: fd,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(sanitizeApiError(data?.detail, "Could not upload photo. Please try a different image."));
-      }
+      const data = await apiCall(
+        `${API_BASE_URL}/api/amazon-sp-api/listings/${selectedSpId}/images/validate`,
+        { method: "POST", body: fd },
+        "Could not upload photo. Please try a different image."
+      );
       setMediaUrls((prev) => (isMain ? [data.url, ...prev.slice(1)] : [...prev, data.url]));
       toast({ title: "Photo Verified & Added", description: `${data.width}×${data.height} px • Zoom & Background checks passed.` });
     } catch (e: any) {
-      toast({ title: "Photo Check", description: e.message, variant: "destructive" });
+      toast({ title: "Photo Check", description: e?.message || "Could not upload photo right now.", variant: "destructive" });
     } finally {
       setIsBusy(false);
     }
@@ -690,7 +736,7 @@ export default function ProductListerPage() {
 
   const saveCurrentDraft = async (): Promise<number | null> => {
     if (!sku.trim() || !selectedProductType.trim()) {
-      toast({ title: "Missing Details", description: "Please enter a Seller SKU and select a Product Category.", variant: "destructive" });
+      toast({ title: "Missing Details", description: "Please enter your Product Code (SKU) and choose a Product Category.", variant: "destructive" });
       return null;
     }
     const payloadFormData = {
@@ -1108,7 +1154,7 @@ export default function ProductListerPage() {
           >
             {accounts.map((acc) => (
               <option key={acc.selling_partner_id} value={acc.selling_partner_id}>
-                Store: {acc.selling_partner_id.substring(0, 8)}... ({acc.region})
+                Amazon India Store: {acc.selling_partner_id.substring(0, 8)}...
               </option>
             ))}
           </select>
@@ -1132,7 +1178,7 @@ export default function ProductListerPage() {
           </CardContent>
         </Card>
       ) : isPremiumRequired ? (
-        /* Gate 2: Premium / Enterprise / Trial Only */
+        /* Gate 2: Premium / Enterprise Lock */
         <Card className={`mt-8 rounded-2xl border ${isDark ? "bg-gradient-to-br from-slate-900 to-indigo-950/30 border-indigo-900/50" : "bg-gradient-to-br from-white to-indigo-50/50 border-indigo-100"}`}>
           <CardContent className="flex flex-col items-center justify-center py-20 px-4 text-center">
             <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-6 shadow-lg ${isDark ? "bg-gradient-to-br from-amber-500/20 to-orange-500/20" : "bg-gradient-to-br from-amber-100 to-orange-100"}`}>
@@ -1140,7 +1186,7 @@ export default function ProductListerPage() {
             </div>
             <h2 className="text-3xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-purple-500">Premium Feature Locked</h2>
             <p className="text-muted-foreground max-w-lg mb-8 text-lg">
-              The <b>Amazon Listing Tool</b> is available for Premium, Enterprise, and Trial members.
+              The <b>Amazon Listing Tool</b> is available for Premium and Enterprise members.
               Upgrade your plan to list products on Amazon, check live fees, and schedule launches automatically.
             </p>
             <Button onClick={() => (window.location.href = "/subscription")} size="lg" className="bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold rounded-full text-lg px-8 py-6 shadow-lg">
@@ -1185,10 +1231,10 @@ export default function ProductListerPage() {
           {/* 4 Workspace Tabs */}
           <div className="flex flex-wrap gap-2 mb-6 border-b pb-3">
             {[
-              { id: "create", label: "Create / List Product", icon: PackagePlus },
-              { id: "catalog", label: "My Live Catalog & Fix Issues", icon: ShieldCheck },
-              { id: "scheduled", label: "Scheduled Queue", icon: CalendarClock },
-              { id: "profiles", label: "Saved Profiles & History", icon: History },
+              { id: "create", label: "Add / List Product", icon: PackagePlus },
+              { id: "catalog", label: "My Amazon Products & Fixes", icon: ShieldCheck },
+              { id: "scheduled", label: "Scheduled Launches", icon: CalendarClock },
+              { id: "profiles", label: "Brand Profiles & History", icon: History },
             ].map((tab) => (
               <Button
                 key={tab.id}
@@ -1266,8 +1312,8 @@ export default function ProductListerPage() {
                   <CardContent className="p-5 flex items-start gap-3">
                     <Search className="w-6 h-6 text-indigo-500 shrink-0 mt-0.5" />
                     <div>
-                      <h3 className="font-bold text-base">Sell an Existing Amazon Product</h3>
-                      <p className="text-xs text-muted-foreground mt-1">Search by Barcode (EAN/UPC) or Amazon ASIN. Check approval and add your price &amp; stock fast.</p>
+                      <h3 className="font-bold text-base">Sell a Product Already on Amazon</h3>
+                      <p className="text-xs text-muted-foreground mt-1">Search by Barcode printed on box, Amazon Product ID, or product name. Check selling permission and add your price &amp; stock fast.</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -1282,8 +1328,8 @@ export default function ProductListerPage() {
                   <CardContent className="p-5 flex items-start gap-3">
                     <Sparkles className="w-6 h-6 text-emerald-500 shrink-0 mt-0.5" />
                     <div>
-                      <h3 className="font-bold text-base">Launch a Brand-New Product</h3>
-                      <p className="text-xs text-muted-foreground mt-1">Create a new product or Size/Color variants using Amazon India&apos;s category rules.</p>
+                      <h3 className="font-bold text-base">List a Brand-New Product</h3>
+                      <p className="text-xs text-muted-foreground mt-1">List a new product or multiple sizes, colors, flavors, or packs using Amazon India&apos;s category rules.</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -1292,10 +1338,10 @@ export default function ProductListerPage() {
               {/* 4-Step Progress Bar */}
               <div className="grid grid-cols-4 gap-2">
                 {[
-                  { n: 1, label: "1. Product & Approval" },
-                  { n: 2, label: "2. Details & Variants" },
+                  { n: 1, label: "1. Category & Permission" },
+                  { n: 2, label: "2. Details & Options" },
                   { n: 3, label: "3. Product Photos" },
-                  { n: 4, label: "4. Price, Fees & Launch" },
+                  { n: 4, label: "4. Price, Fees & Publish" },
                 ].map((s) => (
                   <button
                     key={s.n}
@@ -1311,11 +1357,11 @@ export default function ProductListerPage() {
               {wizardStep === 1 && (
                 <Card className={`rounded-2xl border ${isDark ? "bg-slate-900 border-slate-800" : "bg-white"}`}>
                   <CardHeader>
-                    <CardTitle>{listingMode === "OFFER_ONLY" ? "Find Existing Amazon Product" : "Choose Product Category & Brand Profile"}</CardTitle>
+                    <CardTitle>{listingMode === "OFFER_ONLY" ? "Find Product Already on Amazon" : "Choose Product Category & Saved Brand Profile"}</CardTitle>
                     <CardDescription>
                       {listingMode === "OFFER_ONLY"
-                        ? "Search by Barcode (EAN/UPC), ASIN, or product name to check if you are eligible to sell it."
-                        : "Search Amazon's product category so we show only the exact boxes required for India."}
+                        ? "Search by Barcode, Amazon Product ID (ASIN), or product name to check if your account can sell it."
+                        : "Search your product type so we show only the exact boxes Amazon India asks for."}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
@@ -1328,11 +1374,11 @@ export default function ProductListerPage() {
                             className={`px-3 py-2 rounded-lg border text-sm ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
                           >
                             <option value="KEYWORD">Product Name</option>
-                            <option value="ASIN">Amazon ASIN</option>
-                            <option value="GTIN">Barcode (EAN / UPC)</option>
+                            <option value="ASIN">Amazon Product ID (ASIN)</option>
+                            <option value="GTIN">Box Barcode (EAN / UPC / ISBN)</option>
                           </select>
                           <Input
-                            placeholder="Enter ASIN, barcode, or product name..."
+                            placeholder="Type product name, box barcode, or Amazon ID..."
                             value={catalogQuery}
                             onChange={(e) => setCatalogQuery(e.target.value)}
                           />
@@ -1351,7 +1397,7 @@ export default function ProductListerPage() {
                               >
                                 <div className="min-w-0">
                                   <p className="font-semibold text-sm truncate">{item.title}</p>
-                                  <p className="text-xs text-muted-foreground">ASIN: {item.asin} {item.brand ? `• ${item.brand}` : ""}</p>
+                                  <p className="text-xs text-muted-foreground">Amazon ID: {item.asin} {item.brand ? `• ${item.brand}` : ""}</p>
                                 </div>
                                 <Button size="sm" variant="outline" onClick={() => handleSelectExistingAsin(item)} disabled={isBusy}>
                                   Select
@@ -1377,7 +1423,7 @@ export default function ProductListerPage() {
                       <div className="space-y-4">
                         <div className="flex gap-2">
                           <Input
-                            placeholder="Search category (e.g. T-Shirt, Water Bottle, Earphones)..."
+                            placeholder="Search category (e.g. T-Shirt, Water Bottle, Dry Fruits, Earphones)..."
                             value={categoryQuery}
                             onChange={(e) => setCategoryQuery(e.target.value)}
                           />
@@ -1410,8 +1456,8 @@ export default function ProductListerPage() {
                     {/* SKU + Saved Profile */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t">
                       <div>
-                        <label className="text-sm font-semibold block mb-1">Your Product Code (Seller SKU) *</label>
-                        <Input placeholder="e.g. POLO-BLK-M" value={sku} onChange={(e) => setSku(e.target.value)} />
+                        <label className="text-sm font-semibold block mb-1">Your Internal Product Code (SKU) *</label>
+                        <Input placeholder="e.g. KURTI-BLK-M (only for your tracking)" value={sku} onChange={(e) => setSku(e.target.value)} />
                       </div>
                       <div>
                         <label className="text-sm font-semibold block mb-1">1-Click Saved Brand &amp; Company Profile</label>
@@ -1441,85 +1487,130 @@ export default function ProductListerPage() {
               {wizardStep === 2 && (
                 <Card className={`rounded-2xl border ${isDark ? "bg-slate-900 border-slate-800" : "bg-white"}`}>
                   <CardHeader>
-                    <CardTitle>Product Details &amp; India Compliance</CardTitle>
+                    <CardTitle>Product Details &amp; India GST Rules</CardTitle>
                     <CardDescription>
                       {listingMode === "OFFER_ONLY"
-                        ? "Because this product already exists on Amazon, only your offer details are needed."
-                        : "Fill in the details Amazon India asks for in this category."}
+                        ? "This product is already on Amazon. Just pick its condition and your GST details below."
+                        : "Fill in your product details, box address, GST rate, and size/color/flavor options."}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
+                    {/* Shared across BOTH Existing Product & New Product: Condition, GST Tax Category, HSN */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl border bg-muted/20">
+                      <div>
+                        <label className="text-xs font-semibold block mb-1">Product Condition *</label>
+                        <select
+                          value={formData.condition_type || "new_new"}
+                          onChange={(e) => setFormData({ ...formData, condition_type: e.target.value })}
+                          className={`w-full h-10 px-3 rounded-lg border text-sm ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
+                        >
+                          <option value="new_new">Brand New</option>
+                          <option value="refurbished_refurbished">Refurbished / Renewed</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold block mb-1">GST Tax Rate / Slab *</label>
+                        {(() => {
+                          const schemaTaxField = (wizardSchema?.groups?.offer || []).find((f: any) => f.name === "product_tax_code");
+                          const schemaOpts: { value: string; label: string }[] = schemaTaxField?.options || [];
+                          const mergedOpts = [...INDIAN_GST_PRESETS];
+                          for (const o of schemaOpts) {
+                            if (!mergedOpts.some((m) => m.value === o.value)) {
+                              mergedOpts.push(o);
+                            }
+                          }
+                          const curCode = formData.product_tax_code || "A_GEN_STANDARD";
+                          const isPreset = mergedOpts.some((m) => m.value === curCode);
+                          return (
+                            <div className="space-y-1.5">
+                              <select
+                                value={isPreset ? curCode : "__custom__"}
+                                onChange={(e) => {
+                                  if (e.target.value !== "__custom__") {
+                                    setFormData({ ...formData, product_tax_code: e.target.value });
+                                  }
+                                }}
+                                className={`w-full h-10 px-3 rounded-lg border text-sm ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
+                              >
+                                {mergedOpts.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                ))}
+                                <option value="__custom__">Other Amazon Tax Code (Enter Below)</option>
+                              </select>
+                              {!isPreset && (
+                                <Input
+                                  placeholder="Type Amazon GST tax code..."
+                                  value={curCode}
+                                  onChange={(e) => setFormData({ ...formData, product_tax_code: e.target.value })}
+                                />
+                              )}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold block mb-1">HSN Code (From GST Invoice — Optional)</label>
+                        <Input
+                          placeholder="e.g. 61091000"
+                          value={formData.hsn_code || ""}
+                          onChange={(e) => setFormData({ ...formData, hsn_code: e.target.value })}
+                        />
+                      </div>
+                    </div>
+
                     {listingMode === "NEW_PRODUCT" && (
                       <>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
-                            <label className="text-sm font-semibold block mb-1">Product Title *</label>
-                            <Input value={formData.item_name || ""} onChange={(e) => setFormData({ ...formData, item_name: e.target.value })} />
+                            <label className="text-sm font-semibold block mb-1">Product Name / Title *</label>
+                            <Input placeholder="e.g. Cotton Polo T-Shirt for Men" value={formData.item_name || ""} onChange={(e) => setFormData({ ...formData, item_name: e.target.value })} />
                           </div>
                           <div>
-                            <label className="text-sm font-semibold block mb-1">Brand Name (use &apos;Generic&apos; if unbranded) *</label>
-                            <Input value={formData.brand || ""} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} />
+                            <label className="text-sm font-semibold block mb-1">Brand Name (type &apos;Generic&apos; if unbranded) *</label>
+                            <Input placeholder="Your brand name or Generic" value={formData.brand || ""} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} />
                           </div>
                           <div>
-                            <label className="text-sm font-semibold block mb-1">Manufacturer Name *</label>
+                            <label className="text-sm font-semibold block mb-1">Manufacturer / Factory Name *</label>
                             <Input value={formData.manufacturer || ""} onChange={(e) => setFormData({ ...formData, manufacturer: e.target.value })} />
                           </div>
                           <div>
-                            <label className="text-sm font-semibold block mb-1">Packer Name &amp; Address (India Rule) *</label>
-                            <Input value={formData.packer_contact_information || ""} onChange={(e) => setFormData({ ...formData, packer_contact_information: e.target.value })} />
+                            <label className="text-sm font-semibold block mb-1">Packer Name &amp; Full Address (Printed on Box) *</label>
+                            <Input placeholder="Company name, street, city, state, PIN code" value={formData.packer_contact_information || ""} onChange={(e) => setFormData({ ...formData, packer_contact_information: e.target.value })} />
                           </div>
                           <div>
-                            <label className="text-sm font-semibold block mb-1">Importer Name &amp; Address (if imported)</label>
+                            <label className="text-sm font-semibold block mb-1">Importer Name &amp; Address (Only if Imported Outside India)</label>
                             <Input placeholder="Leave blank if made in India" value={formData.importer_contact_information || ""} onChange={(e) => setFormData({ ...formData, importer_contact_information: e.target.value })} />
                           </div>
                           <div>
-                            <label className="text-sm font-semibold block mb-1">Country of Origin *</label>
+                            <label className="text-sm font-semibold block mb-1">Country Where Made *</label>
                             <Input value={formData.country_of_origin || "India"} onChange={(e) => setFormData({ ...formData, country_of_origin: e.target.value })} />
                           </div>
-                          <div>
-                            <label className="text-sm font-semibold block mb-1">Barcode Type &amp; Number (leave blank if GTIN exempt)</label>
+                          <div className="md:col-span-2">
+                            <label className="text-sm font-semibold block mb-1">Product Barcode (Leave blank if approved by Amazon without barcode)</label>
                             <div className="flex gap-2">
                               <select
                                 value={formData.external_id_type || "ean"}
                                 onChange={(e) => setFormData({ ...formData, external_id_type: e.target.value })}
                                 className={`h-10 px-2.5 rounded-lg border text-sm ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
                               >
-                                <option value="ean">EAN</option>
-                                <option value="upc">UPC</option>
-                                <option value="isbn">ISBN</option>
+                                <option value="ean">EAN (Standard 13-digit India Barcode)</option>
+                                <option value="upc">UPC (12-digit Barcode)</option>
+                                <option value="isbn">ISBN (Book Barcode)</option>
                               </select>
-                              <Input placeholder="Barcode digits..." value={formData.external_id || ""} onChange={(e) => setFormData({ ...formData, external_id: e.target.value })} />
-                            </div>
-                          </div>
-                          <div>
-                            <label className="text-sm font-semibold block mb-1">Item Condition &amp; GST Tax Code</label>
-                            <div className="flex gap-2">
-                              <select
-                                value={formData.condition_type || "new_new"}
-                                onChange={(e) => setFormData({ ...formData, condition_type: e.target.value })}
-                                className={`h-10 px-2.5 rounded-lg border text-sm ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
-                              >
-                                <option value="new_new">New</option>
-                                <option value="refurbished_refurbished">Refurbished</option>
-                              </select>
-                              <Input
-                                placeholder="e.g. A_GEN_STANDARD"
-                                value={formData.product_tax_code || "A_GEN_STANDARD"}
-                                onChange={(e) => setFormData({ ...formData, product_tax_code: e.target.value })}
-                              />
+                              <Input placeholder="Enter digits printed below barcode (or leave blank)..." value={formData.external_id || ""} onChange={(e) => setFormData({ ...formData, external_id: e.target.value })} />
                             </div>
                           </div>
                         </div>
 
                         <div>
                           <label className="text-sm font-semibold block mb-1">Product Description</label>
-                          <Textarea rows={3} value={formData.product_description || ""} onChange={(e) => setFormData({ ...formData, product_description: e.target.value })} />
+                          <Textarea rows={3} placeholder="Explain material, usage, and what comes inside the box..." value={formData.product_description || ""} onChange={(e) => setFormData({ ...formData, product_description: e.target.value })} />
                         </div>
 
                         {/* Key Bullet Points (up to 5) */}
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <label className="text-sm font-semibold">Key Bullet Points (shown on Amazon product page)</label>
+                            <label className="text-sm font-semibold">Key Product Highlights (Bullet points shown on Amazon)</label>
                             {(formData.bullet_point || []).length < 5 && (
                               <Button
                                 type="button"
@@ -1532,7 +1623,7 @@ export default function ProductListerPage() {
                                   }))
                                 }
                               >
-                                <Plus className="w-3.5 h-3.5 mr-1" /> Add Bullet Point
+                                <Plus className="w-3.5 h-3.5 mr-1" /> Add Point
                               </Button>
                             )}
                           </div>
@@ -1540,7 +1631,7 @@ export default function ProductListerPage() {
                             {(Array.isArray(formData.bullet_point) ? formData.bullet_point : ["", "", ""]).map((bp: string, bIdx: number) => (
                               <div key={bIdx} className="flex gap-2">
                                 <Input
-                                  placeholder={`Bullet point ${bIdx + 1}...`}
+                                  placeholder={`Highlight ${bIdx + 1}...`}
                                   value={bp || ""}
                                   onChange={(e) => {
                                     const copy = [...(Array.isArray(formData.bullet_point) ? formData.bullet_point : ["", "", ""])];
@@ -1571,20 +1662,20 @@ export default function ProductListerPage() {
                         {/* Search Keyword Optimizer (Zero AI) */}
                         <div className={`p-4 rounded-xl border ${isDark ? "bg-slate-800/40 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
                           <div className="flex items-center justify-between mb-2">
-                            <label className="text-sm font-semibold">Search Keywords</label>
+                            <label className="text-sm font-semibold">Hidden Search Words (Words Buyers Type on Amazon)</label>
                             <Button size="sm" variant="outline" onClick={handleOptimizeKeywords}>
-                              Remove Repeated Words &amp; Fit Limit
+                              Clean Extra Words &amp; Fit Limit
                             </Button>
                           </div>
                           <Input
-                            placeholder="Enter search words buyers might type..."
+                            placeholder="Type common words buyers search (for example: mens summer cotton polo tshirt)..."
                             value={formData.generic_keyword || ""}
                             onChange={(e) => setFormData({ ...formData, generic_keyword: e.target.value })}
                           />
                           {keywordStats && (
                             <p className="text-xs text-muted-foreground mt-1.5">
-                              Limit used: <b>{keywordStats.used_bytes} / {keywordStats.max_bytes}</b>
-                              {keywordStats.removed_duplicates?.length > 0 && ` • Cleaned ${keywordStats.removed_duplicates.length} repeated word(s)`}
+                              Space used: <b>{keywordStats.used_bytes} / {keywordStats.max_bytes}</b>
+                              {keywordStats.removed_duplicates?.length > 0 && ` • Removed ${keywordStats.removed_duplicates.length} repeated word(s)`}
                             </p>
                           )}
                         </div>
@@ -1725,11 +1816,11 @@ export default function ProductListerPage() {
                             <div className={`p-4 rounded-xl border space-y-3 ${isDark ? "bg-slate-800/30 border-slate-700" : "bg-indigo-50/40 border-indigo-100"}`}>
                               <div className="flex items-center justify-between">
                                 <div>
-                                  <div className="font-bold text-sm">Sell Multiple Product Variants Together?</div>
-                                  <div className="text-xs text-muted-foreground">Adapts to this category&apos;s options (Size, Color, Flavor, Scent, Pack Size, Pattern, etc.) automatically without Excel.</div>
+                                  <div className="font-bold text-sm">Sell Different Sizes, Colors, Flavors or Packs Together?</div>
+                                  <div className="text-xs text-muted-foreground">Builds all product options automatically for this category without any Excel sheet.</div>
                                 </div>
                                 <Button size="sm" variant={useVariations ? "default" : "outline"} onClick={() => setUseVariations(!useVariations)}>
-                                  {useVariations ? "Using Variants ✓" : "Add Variants"}
+                                  {useVariations ? "Options Turned On ✓" : "Add Size / Flavor / Options"}
                                 </Button>
                               </div>
 
@@ -1737,7 +1828,7 @@ export default function ProductListerPage() {
                                 <div className="space-y-3 pt-2">
                                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                     <div>
-                                      <label className="text-xs font-semibold block mb-1">Variation Type</label>
+                                      <label className="text-xs font-semibold block mb-1">Options Type (Amazon Rule)</label>
                                       <select
                                         value={variationTheme}
                                         onChange={(e) => {
@@ -1753,7 +1844,7 @@ export default function ProductListerPage() {
                                     </div>
                                     {activeAxes.map((ax) => (
                                       <div key={ax.attr}>
-                                        <label className="text-xs font-semibold block mb-1">{ax.label} (comma separated)</label>
+                                        <label className="text-xs font-semibold block mb-1">{ax.label} (separate by comma)</label>
                                         <Input
                                           placeholder={AXIS_PLACEHOLDERS[ax.attr] || `e.g. Option 1, Option 2`}
                                           value={varAxisInputs[ax.attr] || ""}
@@ -1764,7 +1855,7 @@ export default function ProductListerPage() {
                                   </div>
                                   <div className="flex flex-wrap gap-2">
                                     <Button size="sm" onClick={generateVariationGrid}>
-                                      Build {activeAxes.map((a) => a.label).join(" × ")} Grid
+                                      Create {activeAxes.map((a) => a.label).join(" × ")} Table
                                     </Button>
                                     {variationRows.length < 100 && (
                                       <Button
@@ -1785,7 +1876,7 @@ export default function ProductListerPage() {
                                           ])
                                         }
                                       >
-                                        <Plus className="w-3.5 h-3.5 mr-1" /> Add Variant Row
+                                        <Plus className="w-3.5 h-3.5 mr-1" /> Add Another Option
                                       </Button>
                                     )}
                                   </div>
@@ -1795,12 +1886,12 @@ export default function ProductListerPage() {
                                       <table className="w-full text-xs">
                                         <thead>
                                           <tr className="text-left border-b">
-                                            <th className="py-2 pr-2">Variant SKU</th>
+                                            <th className="py-2 pr-2">Option Code (SKU)</th>
                                             {activeAxes.map((ax) => (
                                               <th key={ax.attr} className="py-2 pr-2">{ax.label}</th>
                                             ))}
-                                            <th className="py-2 pr-2">Barcode (EAN)</th>
-                                            <th className="py-2 pr-2">Price (₹)</th>
+                                            <th className="py-2 pr-2">Barcode (Optional)</th>
+                                            <th className="py-2 pr-2">Selling Price (₹)</th>
                                             <th className="py-2 pr-2">MRP (₹)</th>
                                             <th className="py-2 pr-2">Stock</th>
                                             <th className="py-2"></th>
@@ -2004,138 +2095,138 @@ export default function ProductListerPage() {
               {wizardStep === 4 && (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <Card className={`lg:col-span-2 rounded-2xl border ${isDark ? "bg-slate-900 border-slate-800" : "bg-white"}`}>
-                    <CardHeader>
-                      <CardTitle>Price, Stock &amp; Launch</CardTitle>
-                      <CardDescription>Check for errors before publishing, go live now, or schedule for later.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-5">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="text-sm font-semibold block mb-1">Your Selling Price (₹) *</label>
-                          <Input type="number" value={formData.price || ""} onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })} />
-                        </div>
-                        <div>
-                          <label className="text-sm font-semibold block mb-1">MRP (Maximum Retail Price in ₹) *</label>
-                          <Input type="number" value={formData.mrp || ""} onChange={(e) => setFormData({ ...formData, mrp: Number(e.target.value) })} />
-                        </div>
-                        <div>
-                          <label className="text-sm font-semibold block mb-1">Delivery Method</label>
-                          <select
-                            value={formData.fulfillment_channel || "FBA"}
-                            onChange={(e) => setFormData({ ...formData, fulfillment_channel: e.target.value })}
-                            className={`w-full h-10 px-3 rounded-lg border text-sm ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
-                          >
-                            <option value="FBA">Fulfilled by Amazon (FBA)</option>
-                            <option value="MFN">Self-Ship (You Pack &amp; Ship)</option>
-                          </select>
-                        </div>
-                        {formData.fulfillment_channel === "MFN" && (
-                          <>
-                            <div>
-                              <label className="text-sm font-semibold block mb-1">Available Stock Quantity</label>
-                              <Input type="number" value={formData.quantity ?? 0} onChange={(e) => setFormData({ ...formData, quantity: Number(e.target.value) })} />
-                            </div>
-                            <div>
-                              <label className="text-sm font-semibold block mb-1">Dispatch Time (Days to Ship)</label>
-                              <Input type="number" min={1} max={30} value={formData.handling_time ?? 2} onChange={(e) => setFormData({ ...formData, handling_time: Number(e.target.value || 2) })} />
-                            </div>
-                          </>
-                        )}
+                  <CardHeader>
+                    <CardTitle>Price, Delivery &amp; Launch</CardTitle>
+                    <CardDescription>Check for mistakes before sending to Amazon, publish now, or schedule for later.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-semibold block mb-1">Your Selling Price (₹ — including GST) *</label>
+                        <Input type="number" value={formData.price || ""} onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })} />
                       </div>
-
-                      {listingMode === "NEW_PRODUCT" && !selectedAsin && (
-                        <div className={`p-3 rounded-xl border ${isDark ? "bg-slate-800/40 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
-                          <label className="text-xs font-semibold block mb-1">Optional: Similar Amazon Product ASIN (to preview estimated category fees)</label>
-                          <Input placeholder="e.g. B09XYZ1234 (optional)" value={referenceAsin} onChange={(e) => setReferenceAsin(e.target.value)} />
-                        </div>
-                      )}
-
-                      {dryRunResult && (
-                        <div className={`p-4 rounded-xl border ${dryRunResult.valid ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900" : "bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-900"}`}>
-                          <p className="font-bold text-sm">{dryRunResult.summary}</p>
-                          {(dryRunResult.issues || []).map((iss: any, idx: number) => (
-                            <p key={idx} className="text-xs mt-1">• <b>{iss.field}:</b> {iss.message}</p>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap gap-3 pt-2">
-                        <Button variant="outline" onClick={() => setWizardStep(listingMode === "OFFER_ONLY" ? 2 : 3)}>Back</Button>
-                        <Button variant="outline" onClick={handleSaveDraftClick} disabled={isBusy}>
-                          Save Draft
-                        </Button>
-                        <Button variant="outline" onClick={handleDryRunCheck} disabled={isBusy}>
-                          {isBusy ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-                          Check for Errors Before Publishing
-                        </Button>
-                        <Button onClick={handlePublishNow} disabled={isBusy} className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-full px-6">
-                          Publish Now
-                        </Button>
-                        <Button variant="secondary" onClick={() => setSchedulePickerOpen(true)} disabled={isBusy} className="rounded-full gap-2">
-                          <Clock className="w-4 h-4" />
-                          Schedule for Later
-                        </Button>
+                      <div>
+                        <label className="text-sm font-semibold block mb-1">MRP Printed on Box (₹ — including GST) *</label>
+                        <Input type="number" value={formData.mrp || ""} onChange={(e) => setFormData({ ...formData, mrp: Number(e.target.value) })} />
                       </div>
-                    </CardContent>
-                  </Card>
+                      <div>
+                        <label className="text-sm font-semibold block mb-1">Who Will Pack &amp; Deliver?</label>
+                        <select
+                          value={formData.fulfillment_channel || "FBA"}
+                          onChange={(e) => setFormData({ ...formData, fulfillment_channel: e.target.value })}
+                          className={`w-full h-10 px-3 rounded-lg border text-sm ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
+                        >
+                          <option value="FBA">Amazon Delivers (FBA — From Amazon Warehouse)</option>
+                          <option value="MFN">Self-Ship (You Pack &amp; Ship from Shop/Godown)</option>
+                        </select>
+                      </div>
+                      {formData.fulfillment_channel === "MFN" && (
+                        <>
+                          <div>
+                            <label className="text-sm font-semibold block mb-1">Available Stock Pieces</label>
+                            <Input type="number" value={formData.quantity ?? 0} onChange={(e) => setFormData({ ...formData, quantity: Number(e.target.value) })} />
+                          </div>
+                          <div>
+                            <label className="text-sm font-semibold block mb-1">Days Needed to Dispatch Order</label>
+                            <Input type="number" min={1} max={30} value={formData.handling_time ?? 2} onChange={(e) => setFormData({ ...formData, handling_time: Number(e.target.value || 2) })} />
+                          </div>
+                        </>
+                      )}
+                    </div>
 
-                  {/* Right Panel: Honest SP-API Estimated Fees & Competing Prices */}
-                  <Card className={`rounded-2xl border ${isDark ? "bg-slate-900 border-slate-800" : "bg-white"}`}>
-                    <CardHeader>
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Calculator className="w-4 h-4 text-emerald-500" />
-                        Estimated Amazon Fees
-                      </CardTitle>
-                      <CardDescription>Live fee &amp; price check for existing or reference Amazon products.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <Button variant="outline" size="sm" onClick={handleCheckFeesAndCompetitors} disabled={isBusy} className="w-full">
-                        {isBusy ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                        Calculate Estimated Fees
+                    {listingMode === "NEW_PRODUCT" && !selectedAsin && (
+                      <div className={`p-3 rounded-xl border ${isDark ? "bg-slate-800/40 border-slate-700" : "bg-slate-50 border-slate-200"}`}>
+                        <label className="text-xs font-semibold block mb-1">Optional: Paste Any Similar Amazon Product ID (ASIN) to Check Estimated Fees</label>
+                        <Input placeholder="e.g. B09XYZ1234 (10-digit code from Amazon link)" value={referenceAsin} onChange={(e) => setReferenceAsin(e.target.value)} />
+                      </div>
+                    )}
+
+                    {dryRunResult && (
+                      <div className={`p-4 rounded-xl border ${dryRunResult.valid ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900" : "bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-900"}`}>
+                        <p className="font-bold text-sm">{dryRunResult.summary}</p>
+                        {(dryRunResult.issues || []).map((iss: any, idx: number) => (
+                          <p key={idx} className="text-xs mt-1">• <b>{iss.field}:</b> {iss.message}</p>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-3 pt-2">
+                      <Button variant="outline" onClick={() => setWizardStep(listingMode === "OFFER_ONLY" ? 2 : 3)}>Back</Button>
+                      <Button variant="outline" onClick={handleSaveDraftClick} disabled={isBusy}>
+                        Save Draft
                       </Button>
+                      <Button variant="outline" onClick={handleDryRunCheck} disabled={isBusy}>
+                        {isBusy ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                        Check for Mistakes First
+                      </Button>
+                      <Button onClick={handlePublishNow} disabled={isBusy} className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-full px-6">
+                        Publish Now
+                      </Button>
+                      <Button variant="secondary" onClick={() => setSchedulePickerOpen(true)} disabled={isBusy} className="rounded-full gap-2">
+                        <Clock className="w-4 h-4" />
+                        Schedule for Later
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
 
-                      {feeEstimate ? (
-                        <div className="space-y-2 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Selling Price</span>
-                            <span className="font-semibold">₹{feeEstimate.selling_price}</span>
-                          </div>
-                          <div className="flex justify-between text-red-500">
-                            <span>Amazon Referral Fee</span>
-                            <span>-₹{feeEstimate.referral_fee}</span>
-                          </div>
-                          <div className="flex justify-between text-red-500">
-                            <span>Closing Fee</span>
-                            <span>-₹{feeEstimate.closing_fee}</span>
-                          </div>
-                          <div className="flex justify-between text-red-500">
-                            <span>Delivery / FBA Fee</span>
-                            <span>-₹{feeEstimate.fba_fee}</span>
-                          </div>
-                          <div className="border-t pt-2 flex justify-between font-bold text-emerald-600">
-                            <span>Estimated You Keep</span>
-                            <span>₹{feeEstimate.estimated_payout}</span>
-                          </div>
-                          <p className="text-[11px] text-muted-foreground">
-                            Estimate only (excludes your product cost, GST, ads, and returns).
-                          </p>
+                {/* Right Panel: Honest SP-API Estimated Fees & Competing Prices */}
+                <Card className={`rounded-2xl border ${isDark ? "bg-slate-900 border-slate-800" : "bg-white"}`}>
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Calculator className="w-4 h-4 text-emerald-500" />
+                      Estimated Amazon Fees
+                    </CardTitle>
+                    <CardDescription>Live Amazon fee &amp; seller price check for existing or similar Amazon products.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <Button variant="outline" size="sm" onClick={handleCheckFeesAndCompetitors} disabled={isBusy} className="w-full">
+                      {isBusy ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                      Calculate Estimated Fees
+                    </Button>
+
+                    {feeEstimate ? (
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Selling Price (incl. GST)</span>
+                          <span className="font-semibold">₹{feeEstimate.selling_price}</span>
                         </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">
-                          Enter your selling price and click above to see estimated fees when matching or referencing an existing Amazon product.
+                        <div className="flex justify-between text-red-500">
+                          <span>Amazon Commission (Referral Fee)</span>
+                          <span>-₹{feeEstimate.referral_fee}</span>
+                        </div>
+                        <div className="flex justify-between text-red-500">
+                          <span>Order Closing Fee</span>
+                          <span>-₹{feeEstimate.closing_fee}</span>
+                        </div>
+                        <div className="flex justify-between text-red-500">
+                          <span>Shipping / FBA Fee</span>
+                          <span>-₹{feeEstimate.fba_fee}</span>
+                        </div>
+                        <div className="border-t pt-2 flex justify-between font-bold text-emerald-600">
+                          <span>Approx. Bank Settlement</span>
+                          <span>₹{feeEstimate.estimated_payout}</span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          Rough estimate only — before your product buying cost, GST payable, ads, and customer returns.
                         </p>
-                      )}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Enter your selling price and click above to see Amazon fees when matching an existing product or entering a similar Amazon ID.
+                      </p>
+                    )}
 
-                      {competitorPricing && (
-                        <div className="border-t pt-3 space-y-1 text-xs">
-                          <div className="font-bold">Other Sellers on This Product</div>
-                          <div>Featured (Buy Box) Price: <b>{competitorPricing.buy_box_price ? `₹${competitorPricing.buy_box_price}` : "—"}</b></div>
-                          <div>Lowest FBA Price: <b>{competitorPricing.lowest_fba_price ? `₹${competitorPricing.lowest_fba_price}` : "—"}</b></div>
-                          <div>Active Sellers: <b>{competitorPricing.total_offers}</b></div>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                    {competitorPricing && (
+                      <div className="border-t pt-3 space-y-1 text-xs">
+                        <div className="font-bold">Other Sellers on This Product</div>
+                        <div>Main Selling Price (Buy Box): <b>{competitorPricing.buy_box_price ? `₹${competitorPricing.buy_box_price}` : "—"}</b></div>
+                        <div>Lowest Amazon-Delivered (FBA) Price: <b>{competitorPricing.lowest_fba_price ? `₹${competitorPricing.lowest_fba_price}` : "—"}</b></div>
+                        <div>Total Sellers Offering This: <b>{competitorPricing.total_offers}</b></div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
                 </div>
               )}
             </div>
@@ -2156,12 +2247,12 @@ export default function ProductListerPage() {
                       onChange={(e) => setLiveSearchBy(e.target.value as any)}
                       className={`px-2.5 py-2 rounded-lg border text-xs ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
                     >
-                      <option value="AUTO">Auto</option>
-                      <option value="SKU">SKU</option>
-                      <option value="ASIN">ASIN</option>
+                      <option value="AUTO">Auto Match</option>
+                      <option value="SKU">Your Code (SKU)</option>
+                      <option value="ASIN">Amazon ID (ASIN)</option>
                     </select>
                     <Input
-                      placeholder="Search by SKU or ASIN..."
+                      placeholder="Search by Your Code (SKU) or Amazon ID..."
                       value={liveSearchQuery}
                       onChange={(e) => setLiveSearchQuery(e.target.value)}
                       className="w-56"
@@ -2193,7 +2284,7 @@ export default function ProductListerPage() {
                         <tr key={item.sku}>
                           <td className="px-5 py-4">
                             <div className="font-bold">{item.title}</div>
-                            <div className="text-xs text-muted-foreground">SKU: {item.sku} {item.asin ? `• ASIN: ${item.asin}` : ""}</div>
+                            <div className="text-xs text-muted-foreground">Code: {item.sku} {item.asin ? `• Amazon ID: ${item.asin}` : ""}</div>
                           </td>
                           <td className="px-5 py-4">
                             <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${item.display_status === "Live & Selling" ? "bg-emerald-100 text-emerald-700" : item.display_status === "Needs Fix" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"}`}>
@@ -2202,7 +2293,7 @@ export default function ProductListerPage() {
                           </td>
                           <td className="px-5 py-4 text-xs">
                             <div>{item.price !== null ? `₹${item.price}` : "—"}</div>
-                            <div className="text-muted-foreground">{item.fulfillment} {item.quantity !== null ? `• ${item.quantity} qty` : ""}</div>
+                            <div className="text-muted-foreground">{item.fulfillment} {item.quantity !== null ? `• ${item.quantity} pcs` : ""}</div>
                           </td>
                           <td className="px-5 py-4 text-xs max-w-xs">
                             {item.issues?.length > 0 ? item.issues[0].message : "Everything looks good"}
@@ -2210,7 +2301,7 @@ export default function ProductListerPage() {
                           <td className="px-5 py-4 text-right space-x-2 whitespace-nowrap">
                             <Button size="sm" variant="outline" onClick={() => openLiveEditModal(item, false)}>
                               <Edit3 className="w-3.5 h-3.5 mr-1" />
-                              {item.issues?.length > 0 ? "Fix Now" : "Quick Edit"}
+                              {item.issues?.length > 0 ? "Fix Now" : "Edit Details"}
                             </Button>
                             <Button size="sm" variant="secondary" onClick={() => openLiveEditModal(item, true)}>
                               <Clock className="w-3.5 h-3.5 mr-1" />
@@ -2222,7 +2313,7 @@ export default function ProductListerPage() {
                       {liveItems.length === 0 && (
                         <tr>
                           <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
-                            No existing products found on this store yet. Use &quot;Create / List Product&quot; to publish your first product.
+                            No existing products found on this store yet. Use &quot;Add / List Product&quot; to publish your first product.
                           </td>
                         </tr>
                       )}
@@ -2346,7 +2437,7 @@ export default function ProductListerPage() {
                         return (
                           <tr key={sub.id}>
                             <td className="px-5 py-3 font-bold">{sub.sku || "—"}</td>
-                            <td className="px-5 py-3 text-xs">{sub.submission_type === "JSON_LISTINGS_FEED" ? "Bulk / Variants" : "Single Product"}</td>
+                            <td className="px-5 py-3 text-xs">{sub.submission_type === "JSON_LISTINGS_FEED" ? "Multiple Items / Options" : "Single Product"}</td>
                             <td className="px-5 py-3 text-xs">{formatIST(sub.submitted_at)}</td>
                             <td className="px-5 py-3">
                               <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${badge.colorClass}`}>{badge.label}</span>
@@ -2393,8 +2484,8 @@ export default function ProductListerPage() {
       <Dialog open={!!editDrawerItem} onOpenChange={(o) => !o && setEditDrawerItem(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editScheduleMode ? "Schedule Price / Stock Update" : "Quick Edit / Fix Product"}</DialogTitle>
-            <DialogDescription>SKU: {editDrawerItem?.sku}</DialogDescription>
+            <DialogTitle>{editScheduleMode ? "Schedule Price / Stock Update" : "Edit / Fix Product Details"}</DialogTitle>
+            <DialogDescription>Product Code (SKU): {editDrawerItem?.sku}</DialogDescription>
           </DialogHeader>
           {editDrawerItem && (
             <div className="space-y-3">
@@ -2407,7 +2498,7 @@ export default function ProductListerPage() {
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold block mb-1">Selling Price (₹)</label>
+                  <label className="text-xs font-semibold block mb-1">Selling Price (₹ incl. GST)</label>
                   <Input
                     type="number"
                     value={editDrawerItem.price ?? ""}
@@ -2415,7 +2506,7 @@ export default function ProductListerPage() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold block mb-1">MRP (₹)</label>
+                  <label className="text-xs font-semibold block mb-1">MRP on Box (₹ incl. GST)</label>
                   <Input
                     type="number"
                     value={editDrawerItem.mrp ?? ""}
@@ -2425,20 +2516,20 @@ export default function ProductListerPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold block mb-1">Delivery Method</label>
+                  <label className="text-xs font-semibold block mb-1">Who Will Pack &amp; Deliver?</label>
                   <select
                     value={editDrawerItem.fulfillment_channel || "FBA"}
                     onChange={(e) => setEditDrawerItem({ ...editDrawerItem, fulfillment_channel: e.target.value })}
                     className={`w-full h-9 px-2.5 rounded-lg border text-xs ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200"}`}
                   >
-                    <option value="FBA">Fulfilled by Amazon (FBA)</option>
-                    <option value="MFN">Self-Ship (You Pack &amp; Ship)</option>
+                    <option value="FBA">Amazon Delivers (FBA)</option>
+                    <option value="MFN">Self-Ship (You Pack &amp; Courier)</option>
                   </select>
                 </div>
                 {editDrawerItem.fulfillment_channel !== "FBA" && (
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-xs font-semibold block mb-1">Stock</label>
+                      <label className="text-xs font-semibold block mb-1">Stock (Pieces)</label>
                       <Input
                         type="number"
                         value={editDrawerItem.quantity ?? 0}
@@ -2446,7 +2537,7 @@ export default function ProductListerPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold block mb-1">Dispatch Days</label>
+                      <label className="text-xs font-semibold block mb-1">Days to Dispatch</label>
                       <Input
                         type="number"
                         min={1}
@@ -2459,7 +2550,7 @@ export default function ProductListerPage() {
                 )}
               </div>
               <div>
-                <label className="text-xs font-semibold block mb-1">Product Title</label>
+                <label className="text-xs font-semibold block mb-1">Product Name / Title</label>
                 <Input
                   value={editDrawerItem.title ?? ""}
                   onChange={(e) => setEditDrawerItem({ ...editDrawerItem, title: e.target.value })}
@@ -2474,7 +2565,7 @@ export default function ProductListerPage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold block mb-1">Backend Search Keywords</label>
+                <label className="text-xs font-semibold block mb-1">Hidden Search Words (words buyers type)</label>
                 <Input
                   value={editDrawerItem.generic_keyword ?? ""}
                   onChange={(e) => setEditDrawerItem({ ...editDrawerItem, generic_keyword: e.target.value })}
@@ -2523,9 +2614,9 @@ export default function ProductListerPage() {
           <div className="space-y-3">
             <Input placeholder="Profile Name (e.g. MyBrand Apparel)" value={newTemplateName} onChange={(e) => setNewTemplateName(e.target.value)} />
             <Input placeholder="Brand Name" value={newTemplateDefaults.brand} onChange={(e) => setNewTemplateDefaults({ ...newTemplateDefaults, brand: e.target.value })} />
-            <Input placeholder="Manufacturer Name" value={newTemplateDefaults.manufacturer} onChange={(e) => setNewTemplateDefaults({ ...newTemplateDefaults, manufacturer: e.target.value })} />
-            <Input placeholder="Packer Name & Address" value={newTemplateDefaults.packer_contact_information} onChange={(e) => setNewTemplateDefaults({ ...newTemplateDefaults, packer_contact_information: e.target.value })} />
-            <Input placeholder="Country of Origin (e.g. India)" value={newTemplateDefaults.country_of_origin} onChange={(e) => setNewTemplateDefaults({ ...newTemplateDefaults, country_of_origin: e.target.value })} />
+            <Input placeholder="Manufacturer / Factory Name" value={newTemplateDefaults.manufacturer} onChange={(e) => setNewTemplateDefaults({ ...newTemplateDefaults, manufacturer: e.target.value })} />
+            <Input placeholder="Packer Name & Full Address (printed on box)" value={newTemplateDefaults.packer_contact_information} onChange={(e) => setNewTemplateDefaults({ ...newTemplateDefaults, packer_contact_information: e.target.value })} />
+            <Input placeholder="Country Where Made (e.g. India)" value={newTemplateDefaults.country_of_origin} onChange={(e) => setNewTemplateDefaults({ ...newTemplateDefaults, country_of_origin: e.target.value })} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setTemplateModalOpen(false)}>Cancel</Button>

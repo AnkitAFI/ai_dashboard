@@ -43,40 +43,40 @@ _PROHIBITED_KEYWORD_TERMS = {
 
 # Friendly Indian-seller labels for common Amazon India attributes (zero developer jargon)
 _FRIENDLY_FIELD_LABELS: Dict[str, str] = {
-    "item_name": "Product Title",
-    "brand": "Brand Name (use 'Generic' if unbranded)",
-    "manufacturer": "Manufacturer Name",
-    "manufacturer_contact_information": "Manufacturer Contact Address",
-    "packer_contact_information": "Packer Name & Address (India Legal Metrology)",
-    "importer_contact_information": "Importer Name & Address (if imported)",
-    "country_of_origin": "Country of Origin",
-    "maximum_retail_price": "MRP (Maximum Retail Price in ₹)",
-    "list_price": "MRP / List Price (₹)",
+    "item_name": "Product Name / Title",
+    "brand": "Brand Name (type 'Generic' if unbranded)",
+    "manufacturer": "Manufacturer / Factory Name",
+    "manufacturer_contact_information": "Manufacturer Address & Contact",
+    "packer_contact_information": "Packer Name & Full Address (as on box)",
+    "importer_contact_information": "Importer Name & Address (only if imported)",
+    "country_of_origin": "Country Where Product Is Made",
+    "maximum_retail_price": "MRP (Printed on Box in ₹)",
+    "list_price": "MRP (₹)",
     "purchasable_offer": "Your Selling Price (₹)",
-    "fulfillment_availability": "Fulfillment & Stock Quantity",
-    "bullet_point": "Key Bullet Points",
+    "fulfillment_availability": "Delivery Method & Stock Quantity",
+    "bullet_point": "Key Product Highlights (Bullet Points)",
     "product_description": "Product Description",
-    "generic_keyword": "Backend Search Keywords",
-    "externally_assigned_product_identifier": "Product Barcode (EAN / UPC / ISBN)",
-    "supplier_declared_dg_hz_regulation": "Dangerous Goods / Battery Declaration",
-    "batteries_required": "Are Batteries Required?",
-    "batteries_included": "Are Batteries Included?",
+    "generic_keyword": "Hidden Search Words (words buyers type)",
+    "externally_assigned_product_identifier": "Product Barcode (printed on box)",
+    "supplier_declared_dg_hz_regulation": "Battery / Safety Declaration",
+    "batteries_required": "Are Batteries Needed?",
+    "batteries_included": "Are Batteries Inside the Box?",
     "color": "Color",
     "size": "Size",
     "material": "Material",
-    "item_type_name": "Item Type Name",
-    "part_number": "Model / Part Number",
+    "item_type_name": "Product Type / Style",
+    "part_number": "Part / Model Number",
     "model_number": "Model Number",
     "model_name": "Model Name",
-    "product_tax_code": "GST / Product Tax Code",
+    "product_tax_code": "GST Tax Rate / Category",
     "main_product_image_locator": "Main Product Photo",
-    "number_of_items": "Number of Items in Pack",
-    "unit_count": "Net Quantity / Unit Count",
-    "variation_theme": "Size / Color Variation Type",
-    "parent_child": "Parent or Variant Role",
-    "child_parent_sku_relationship": "Parent–Child Link",
-    "condition_type": "Item Condition",
-    "hsn_code": "HSN Code",
+    "number_of_items": "How Many Pieces in 1 Pack",
+    "unit_count": "Net Weight / Quantity on Pack",
+    "variation_theme": "Option Type (Size / Color / Flavor / Pack)",
+    "parent_child": "Main Product or Option",
+    "child_parent_sku_relationship": "Link Between Options",
+    "condition_type": "Product Condition",
+    "hsn_code": "HSN Code (GST Code)",
 }
 
 # Core groups we extract deterministically from Amazon's schema for clean 4-step UI
@@ -512,7 +512,9 @@ def build_amazon_attributes_payload(
         attrs["fulfillment_availability"] = [fa]
 
     if form_data.get("product_tax_code"):
-        attrs["product_tax_code"] = [{"value": str(form_data["product_tax_code"]), "marketplace_id": MARKETPLACE_ID_IN}]
+        attrs["product_tax_code"] = [{"value": str(form_data["product_tax_code"]).strip(), "marketplace_id": MARKETPLACE_ID_IN}]
+    if form_data.get("hsn_code") and str(form_data["hsn_code"]).strip():
+        attrs["hsn_code"] = [{"value": str(form_data["hsn_code"]).strip(), "marketplace_id": MARKETPLACE_ID_IN}]
 
     if listing_mode == "OFFER_ONLY":
         return attrs, requirements
@@ -799,32 +801,32 @@ def translate_single_issue_plain_english(issue: Dict[str, Any]) -> Dict[str, str
 
     low = raw_msg.lower()
     if "maximum_retail_price" in low or first_attr == "maximum_retail_price":
-        text = "Please enter the MRP (Maximum Retail Price in ₹) for this product."
+        text = "Please enter the MRP (printed price on the box in ₹) for this product."
     elif "country_of_origin" in low or first_attr == "country_of_origin":
-        text = "Please select the Country of Origin (for example, India)."
+        text = "Please enter the Country where this product is made (for example, India)."
     elif "packer_contact" in low or first_attr == "packer_contact_information":
-        text = "Please enter the Packer Name & Address as required on product packaging in India."
+        text = "Please enter the Packer Name & Full Address printed on the product box."
     elif "main_product_image" in low or "image" in low:
-        text = "Please check the main photo — Amazon expects a pure white background and at least 1000×1000 px size."
+        text = "Please check your main photo — Amazon asks for a clean white background and good photo size (1000+ px)."
     elif "gtin" in low or "barcode" in low or "externally_assigned_product_identifier" in low:
-        text = "Please check the product Barcode (EAN / UPC) or make sure your brand has a GTIN exemption."
+        text = "Please check your Product Barcode number, or make sure Amazon has approved your brand to list without a barcode."
     elif "missing" in low or "required" in low:
         if friendly_field:
-            text = f"Please fill in '{friendly_field}' — Amazon requires this detail for this category."
+            text = f"Please fill in '{friendly_field}' — Amazon needs this detail for this category."
         else:
-            text = "A required product detail is missing. Please check the highlighted boxes."
+            text = "A required product detail is missing. Please check the boxes marked with *."
     elif "invalid" in low or "valid" in low:
         if friendly_field:
-            text = f"The value in '{friendly_field}' was not accepted by Amazon. Please choose a valid option."
+            text = f"Amazon did not accept what was entered in '{friendly_field}'. Please pick or enter a valid value."
         else:
-            text = "One of your entered values does not match Amazon's allowed options. Please review and update it."
+            text = "One of your entered details does not match what Amazon allows. Please check and try again."
     elif "permission" in low or "restricted" in low or "approval" in low:
-        text = "Your seller account needs brand or category approval on Amazon before listing this item."
+        text = "Your Amazon seller account needs permission from Amazon before selling this brand or category."
     else:
         if friendly_field:
-            text = f"Please review '{friendly_field}' and make sure it matches your product packaging."
+            text = f"Please check '{friendly_field}' and make sure it matches the details printed on your product."
         else:
-            text = "Amazon could not accept one of the product details. Please review your entries and try again."
+            text = "Amazon asked to review one of your product details. Please check your entries and try again."
 
     return {
         "field": friendly_field or "Product Detail",
