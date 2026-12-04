@@ -169,6 +169,7 @@ const SELLER_SECTIONS: NavSection[] = [
     icon: Store,
     items: [
       { href: "/seller/store", label: "Amazon Store Setup", icon: Store },
+      { href: "/seller/catalog-publisher", label: "Amazon Listing Tool", icon: Tag, badge: "NEW" },
       { href: "/listing-services", label: "Product Listing", icon: Wallet, badge: "NEW" },
       { href: "/seller/profitability", label: "Profit Tracker", icon: Calculator },
       { href: "/seller/restock", label: "Restock Planner", icon: Package },

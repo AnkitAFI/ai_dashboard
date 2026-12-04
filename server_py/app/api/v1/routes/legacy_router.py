@@ -10426,7 +10426,6 @@ class UserProfileUpdate(BaseModel):
     last_name: str
     business_name: Optional[str] = None
     location: str
-    mobile_number: str
 
 @router.put("/users/{user_id}")
 def update_user_profile(
@@ -10444,31 +10443,10 @@ def update_user_profile(
                 detail="Not authorized to update this profile"
             )
         
-        if data.mobile_number and data.mobile_number != getattr(current_user, "mobile_number", None):
-            from app.models.schema_v2 import UserProfile
-            from app.core.cryptography import HashedString
-            
-            existing_mobile = db.query(UserProfile).filter(
-                UserProfile.mobile_number_hash == HashedString().process_bind_param(data.mobile_number, None),
-                UserProfile.user_id != user_id
-            ).first()
-            if existing_mobile:
-                raise HTTPException(
-                    status_code=400,
-                    detail="This phone number is already registered to another account."
-                )
-                
-            # Update the hash directly in UserProfile to bypass legacy triggers
-            mobile_hash = HashedString().process_bind_param(data.mobile_number, None)
-            db.query(UserProfile).filter(UserProfile.user_id == user_id).update(
-                {"mobile_number_hash": mobile_hash}, synchronize_session=False
-            )
-        
         current_user.first_name = data.first_name
         current_user.last_name = data.last_name
         current_user.business_name = data.business_name
         current_user.location = data.location
-        current_user.mobile_number = data.mobile_number
         current_user.updated_at = datetime.now()
         
         db.commit()

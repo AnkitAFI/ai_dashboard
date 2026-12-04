@@ -224,6 +224,15 @@ export default function AmazonStoreSetupPage() {
       bg: "bg-purple-100/80 dark:bg-purple-900/40",
       borderColor: "border-t-purple-400",
       href: "/seller/reimbursements"
+    },
+    {
+      title: "Amazon Listing Tool",
+      description: "List new or existing products on Amazon, check estimated fees, schedule launches, and fix blocked listings.",
+      icon: Package,
+      color: "text-indigo-600 dark:text-indigo-400",
+      bg: "bg-indigo-100/80 dark:bg-indigo-900/40",
+      borderColor: "border-t-indigo-500",
+      href: "/seller/catalog-publisher"
     }
   ];
 
@@ -469,7 +478,7 @@ export default function AmazonStoreSetupPage() {
 
         {/* Feature Grid */}
         <div className="pt-2">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {features.map((feature, idx) => (
               <Link href={feature.href} key={idx} className="group block h-full">
                 <div className={`h-full rounded-[16px] shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg relative flex flex-col border border-t-[4px] ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'} ${feature.borderColor}`}>

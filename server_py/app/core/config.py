@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     AMAZON_SP_API_ROLE_ARN: str = ""
     AMAZON_SP_API_AWS_ACCESS_KEY: str = ""
     AMAZON_SP_API_AWS_SECRET_KEY: str = ""
+
+    # Cloudflare R2 (Public HTTPS Product Image Hosting for SP-API Listings)
+    R2_ACCOUNT_ID: str = ""
+    R2_ACCESS_KEY_ID: str = ""
+    R2_SECRET_ACCESS_KEY: str = ""
+    R2_BUCKET_NAME: str = ""
+    R2_PUBLIC_BASE_URL: str = ""
     
     # Ollama Settings
     OLLAMA_BASE_URL: str = "http://localhost:11434"
