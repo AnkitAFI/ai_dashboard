@@ -103,6 +103,7 @@ const SCHEMAS = {
         "AI repricing recommendations",
         "WhatsApp alerts for price, stock, and reviews",
         "Festive demand insights for Indian marketplaces",
+        "Amazon India product listing tool with eligibility check, fee estimate, scheduling, and live fixes",
       ],
       aggregateRating: {
         "@type": "AggregateRating",
