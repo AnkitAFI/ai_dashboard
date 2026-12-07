@@ -114,7 +114,6 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     oldPrice: 3999,
     description: "per month",
     bestFor: "Solo sellers getting serious",
-    isPopular: true,
     icon: <Crown className="h-6 w-6" />,
     features: [
       "Basic Explorer Dashboard for Flipkart and Amazon",
@@ -147,7 +146,8 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     oldPrice: 7999,
     description: "per month",
     bestFor: "Full-time Amazon & Flipkart sellers",
-    icon: <Crown className="h-6 w-6 text-yellow-500" />,
+    isPopular: true,
+    icon: <Crown className="h-6 w-6" />,
     features: [
       "Basic Explorer Dashboard for Flipkart and Amazon",
       "Explore Categories - Complete catalog & search across all pages",
@@ -455,11 +455,18 @@ export default function PricingContent() {
             return (
               <Card
                 key={plan.id}
-                className={`flex flex-col h-full border-2 transition-all duration-300 hover:shadow-2xl ${plan.isPopular
+                className={`relative flex flex-col h-full border-2 transition-all duration-300 hover:shadow-2xl ${plan.isPopular
                   ? 'border-orange-500 scale-105 shadow-xl shadow-orange-500/10'
                   : 'border-slate-100 dark:border-slate-800 hover:border-orange-200'
                   }`}
               >
+                {plan.isPopular && (
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap">
+                    <Badge className="bg-gradient-to-r from-orange-500 to-amber-500 text-white px-4 py-1 shadow-md rounded-full flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider border-0">
+                      <Sparkles className="h-3 w-3" /> Most Popular
+                    </Badge>
+                  </div>
+                )}
                 <CardHeader className="text-center pb-2">
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4 ${plan.isPopular ? 'bg-orange-500 text-white' : 'bg-orange-50 text-orange-600 dark:bg-orange-900/20'
                     }`}>
@@ -702,7 +709,7 @@ export default function PricingContent() {
               className="w-full sm:w-auto bg-white text-orange-600 hover:bg-orange-50 font-bold px-10 py-6 rounded-2xl text-lg shadow-2xl"
               onClick={() => router.push("/login")}
             >
-              Start Free Trial
+              Start Free
             </Button>
             <Button
               variant="outline"

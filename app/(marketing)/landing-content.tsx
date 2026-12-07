@@ -697,7 +697,6 @@ const LANDING_PRICING_PLANS = [
     priceSuffix: "/mo",
     description: "per month",
     bestFor: "Solo sellers getting serious",
-    isPopular: true,
     icon: Crown,
     iconBg: "bg-violet-100 dark:bg-violet-900/40",
     iconColor: "text-violet-700 dark:text-violet-300",
@@ -735,6 +734,7 @@ const LANDING_PRICING_PLANS = [
     priceSuffix: "/mo",
     description: "per month",
     bestFor: "Full-time Amazon & Flipkart sellers",
+    isPopular: true,
     icon: Crown,
     iconBg: "bg-[#fef3c7] dark:bg-amber-900/20",
     iconColor: "text-[#92400e]",
@@ -1595,7 +1595,7 @@ export default function LandingContent() {
                   Paid plans from <strong className="text-[#1a1033] dark:text-gray-50">₹499 per month</strong>
                 </span>
                 <PrimaryButton href="/login">
-                  Start your free trial <ArrowRight className="h-4 w-4" />
+                  Start free <ArrowRight className="h-4 w-4" />
                 </PrimaryButton>
               </div>
             </div>
