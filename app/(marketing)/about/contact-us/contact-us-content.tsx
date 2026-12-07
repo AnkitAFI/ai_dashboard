@@ -292,7 +292,7 @@ export default function ContactUsPage() {
               <p className="text-white/80 text-sm">Let's turn it into something amazing — talk to us before you commit.</p>
             </div>
             <a href="/pricing" id="cta-start-trial-btn" className="flex-shrink-0 inline-flex items-center gap-2 bg-white text-gray-900 font-bold px-6 py-3 rounded-full shadow-md hover:shadow-lg transition-all hover:scale-105">
-              Start Free Trial →
+              Start Free →
             </a>
           </div>
         </div>

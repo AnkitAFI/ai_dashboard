@@ -133,7 +133,6 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     oldPrice: 3999,
     description: "Ideal for growing businesses",
     icon: <Crown className="h-6 w-6" />,
-    isPopular: true,
     features: [
       "Basic Explorer Dashboard for Flipkart and Amazon",
       "Explore Categories - Complete catalog & search across all pages",
@@ -165,6 +164,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     oldPrice: 7999,
     description: "For serious e-commerce professionals",
     icon: <Crown className="h-6 w-6 text-yellow-500" />,
+    isPopular: true,
     features: [
       "Basic Explorer Dashboard for Flipkart and Amazon",
       "Explore Categories - Complete catalog & search across all pages",
@@ -264,14 +264,14 @@ const PLAN_STYLES: Record<
   },
   basic: {
     iconBg: "bg-sky-100 dark:bg-sky-950/45 text-sky-700 dark:text-sky-450",
-    ring: "ring-2 ring-sky-500 ring-offset-2 dark:ring-offset-slate-900",
+    ring: "",
     upgradeBtn:
       "bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-700 hover:to-blue-800 text-white shadow-sky-200 dark:shadow-none",
     discountBadge: "bg-sky-600",
   },
   premium: {
     iconBg: "bg-amber-100 dark:bg-amber-950/45 text-amber-700 dark:text-amber-400",
-    ring: "",
+    ring: "ring-2 ring-amber-500 ring-offset-2 dark:ring-offset-slate-900",
     upgradeBtn:
       "bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white shadow-amber-200 dark:shadow-none",
     discountBadge: "bg-amber-500",

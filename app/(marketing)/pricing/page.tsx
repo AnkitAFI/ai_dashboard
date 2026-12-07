@@ -5,7 +5,7 @@ export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "Insydz Pricing — Plans, Subscriptions & Free Trial",
-  description: "View Insydz pricing plans, flexible monthly and annual subscriptions for solo sellers, agencies, and brands. Compare features and start your free trial today.",
+  description: "View Insydz pricing plans, flexible monthly and annual subscriptions for solo sellers, agencies, and brands. Compare features and start free today.",
   alternates: {
     canonical: "https://insydz.com/pricing",
   },
@@ -18,7 +18,7 @@ const SCHEMAS = [
     "@id": "https://insydz.com/pricing#webpage",
     "url": "https://insydz.com/pricing",
     "name": "Insydz Pricing — Plans, Subscriptions & Free Trial",
-    "description": "View Insydz pricing plans, flexible monthly and annual subscriptions for solo sellers, agencies, and brands. Compare features and start your free trial today.",
+    "description": "View Insydz pricing plans, flexible monthly and annual subscriptions for solo sellers, agencies, and brands. Compare features and start free today.",
     "breadcrumb": { "@id": "https://insydz.com/pricing#breadcrumb" }
   },
   {
