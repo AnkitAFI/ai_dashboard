@@ -27,6 +27,7 @@ import {
   ArrowRight,
   BookmarkCheck,
   History,
+  Info,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 
 type WorkspaceTab = "create" | "catalog" | "scheduled" | "profiles";
@@ -1124,6 +1126,41 @@ export default function ProductListerPage() {
     );
   }
 
+  const demoPreviewTrigger = (
+    <div className="absolute top-4 right-4 z-20">
+      <Dialog>
+        <DialogTrigger asChild>
+          <button
+            type="button"
+            className={`flex items-center justify-center w-8 h-8 rounded-full transition-colors shadow-sm ${
+              isDark
+                ? "bg-slate-800/60 hover:bg-slate-800/90 text-indigo-400"
+                : "bg-white/60 hover:bg-white/90 text-indigo-600"
+            }`}
+            title="See what it looks like after connecting"
+            aria-label="Preview Amazon Listing Tool"
+          >
+            <Info className="w-5 h-5" />
+          </button>
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-4xl p-0 overflow-hidden border-0 bg-transparent shadow-2xl">
+          <DialogTitle className="sr-only">Amazon Listing Tool Preview</DialogTitle>
+          <DialogDescription className="sr-only">
+            Preview of the Amazon Listing Tool workspace.
+          </DialogDescription>
+          <div className="relative rounded-xl overflow-hidden bg-white dark:bg-slate-900">
+            <img
+              src="/amazon-listing-tool-dashboard.png"
+              alt="Amazon Listing Tool Preview"
+              className="w-full h-auto object-cover"
+            />
+            <div className="absolute inset-0 ring-1 ring-inset ring-black/10 rounded-xl" />
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-transparent max-w-7xl mx-auto w-full pb-12">
       {/* Header */}
@@ -1163,7 +1200,8 @@ export default function ProductListerPage() {
 
       {/* Gate 1: No Store Connected */}
       {accounts.length === 0 ? (
-        <Card className={`mt-8 rounded-2xl border border-dashed ${isDark ? "bg-slate-900/50 border-slate-700" : "bg-slate-50 border-slate-300"}`}>
+        <Card className={`mt-8 rounded-2xl border border-dashed relative overflow-hidden ${isDark ? "bg-slate-900/50 border-slate-700" : "bg-slate-50 border-slate-300"}`}>
+          {demoPreviewTrigger}
           <CardContent className="flex flex-col items-center justify-center py-16 px-4 text-center">
             <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-6 ${isDark ? "bg-slate-800" : "bg-slate-200"}`}>
               <AlertTriangle className={`w-8 h-8 ${isDark ? "text-amber-500" : "text-amber-600"}`} />
@@ -1179,7 +1217,8 @@ export default function ProductListerPage() {
         </Card>
       ) : isPremiumRequired ? (
         /* Gate 2: Premium / Enterprise Lock */
-        <Card className={`mt-8 rounded-2xl border ${isDark ? "bg-gradient-to-br from-slate-900 to-indigo-950/30 border-indigo-900/50" : "bg-gradient-to-br from-white to-indigo-50/50 border-indigo-100"}`}>
+        <Card className={`mt-8 rounded-2xl border relative overflow-hidden ${isDark ? "bg-gradient-to-br from-slate-900 to-indigo-950/30 border-indigo-900/50" : "bg-gradient-to-br from-white to-indigo-50/50 border-indigo-100"}`}>
+          {demoPreviewTrigger}
           <CardContent className="flex flex-col items-center justify-center py-20 px-4 text-center">
             <div className={`w-20 h-20 rounded-full flex items-center justify-center mb-6 shadow-lg ${isDark ? "bg-gradient-to-br from-amber-500/20 to-orange-500/20" : "bg-gradient-to-br from-amber-100 to-orange-100"}`}>
               <Crown className={`w-10 h-10 ${isDark ? "text-amber-400" : "text-amber-600"}`} />
