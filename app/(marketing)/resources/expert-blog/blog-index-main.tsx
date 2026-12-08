@@ -59,6 +59,19 @@ type Article = {
 // Sample articles data
 const articles: Article[] = [
   {
+    id: "42",
+    title: "What Is an Amazon Seller ID, and Where Do You Find It?",
+    excerpt:
+      "An Amazon seller ID, or Merchant Token, identifies your seller account. Find yours in Seller Central, read any seller’s ID and learn what is safe to share.",
+    category: "Seller Guide",
+    readTime: "6 min read",
+    image: "/images/blogs/42-what-is-an-amazon-seller-id/42_blog_image_1.webp",
+    featuredImage:
+      "/images/blogs/42-what-is-an-amazon-seller-id/42_blog_cover_image.webp",
+    route: "/resources/expert-blog/what-is-an-amazon-seller-id",
+    popular: true,
+  },
+  {
     id: "41",
     title: "What Is an ASIN on Amazon and How Do You Create?",
     excerpt:
