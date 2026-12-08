@@ -19161,6 +19161,7 @@ async def sitemap():
         "/resources/expert-blog/how-to-start-online-selling-business-india",
         "/resources/expert-blog/increase-sales-amazon-india-without-ad-spend",
         "/resources/expert-blog/what-is-an-asin-on-amazon",
+        "/resources/expert-blog/what-is-an-amazon-seller-id",
     ]
     
     xml = ['<?xml version="1.0" encoding="UTF-8"?>']

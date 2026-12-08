@@ -324,7 +324,7 @@ export default function WhatIsAnAmazonSellerIdContent() {
         }
         authorName="Vikrant Singh"
         authorUrl="/author/vikrant-singh"
-        publishDate="December 7, 2026"
+        publishDate="December 8, 2026"
         readTime="6 min read"
         bgColor={{
           light: THEME.soft,
@@ -744,7 +744,7 @@ export default function WhatIsAnAmazonSellerIdContent() {
                       Amazon changes Seller Central menus from time to time.
                       Confirm each step on your own screen.
                     </li>
-                    <li>Last reviewed on December 7, 2026.</li>
+                    <li>Last reviewed on December 8, 2026.</li>
                   </ul>
                 }
               />
