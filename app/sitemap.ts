@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/features/competitor-price-tracking-feature",
     "/features/review-analytics-feature",
     "/features/price-optimization-feature",
+    "/features/amazon-product-listing-feature",
     "/features/keyword-rank-tracking-feature",
     "/features/product-research-feature",
     "/features/ai-recommendations-feature",
