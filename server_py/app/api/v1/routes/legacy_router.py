@@ -19107,6 +19107,7 @@ async def sitemap():
         "/features/ai-recommendations-feature",
         "/features/whatsapp-alerts-feature",
         "/features/festive-trend-feature",
+        "/features/amazon-product-listing-feature",
         "/free-tools/free-amazon-product-analyzer",
         "/free-tools/free-review-sentiment-checker",
         "/free-tools/free-competitor-price-checker",
