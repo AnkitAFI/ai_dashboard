@@ -6,7 +6,7 @@ import {
   TrendingUp, Menu, X, BarChart3, Zap, Shield, Check, Crown, Building2, Sun, Moon,
   Trophy, Target, DollarSign, Globe, BookOpen, Video, FileText, Users, Linkedin,
   ChevronDown, ShoppingBag, TrendingDown, MessageCircle, Search, Package, Bell,
-  Code, BarChart, Briefcase, Store, ShoppingCart, Flame, LayoutGrid
+  Code, BarChart, Briefcase, Store, ShoppingCart, Flame, LayoutGrid, ClipboardList
 } from "lucide-react";
 import { useTheme } from "next-themes";
 
@@ -51,6 +51,7 @@ const navigationMenu: NavigationMenu = {
     { name: "Competitor Price Tracking", icon: <DollarSign className="w-4 h-4" />, route: "/features/competitor-price-tracking-feature" },
     { name: "Review Analytics", icon: <MessageCircle className="w-4 h-4" />, route: "/features/review-analytics-feature" },
     { name: "Price Optimization", icon: <TrendingUp className="w-4 h-4" />, route: "/features/price-optimization-feature" },
+    { name: "Amazon Product Listing", icon: <ClipboardList className="w-4 h-4" />, badge: "NEW", route: "/features/amazon-product-listing-feature" },
     { name: "Keyword & Rank Tracking", icon: <Search className="w-4 h-4" />, route: "/features/keyword-rank-tracking-feature" },
     { name: "Product Research", icon: <Package className="w-4 h-4" />, route: "/features/product-research-feature" },
     { name: "AI Recommendations", icon: <Zap className="w-4 h-4" />, route: "/features/ai-recommendations-feature" },

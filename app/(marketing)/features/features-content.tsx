@@ -28,12 +28,52 @@ import {
   Brain,
   Layers,
   RefreshCw,
+  ClipboardList,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-static";
 
 // ── Feature Mock UI Components ─────────────────────────────────────────────────
+function ProductListingMock() {
+  const rows = [
+    { label: "Product details", pct: 100, color: "bg-green-500", status: "Done" },
+    { label: "GST and HSN", pct: 100, color: "bg-green-500", status: "Done" },
+    { label: "Packer details", pct: 45, color: "bg-amber-500", status: "Fix" },
+  ];
+  return (
+    <div className="bg-white dark:bg-gray-900 rounded-2xl border-2 border-gray-100 dark:border-gray-700 p-4 sm:p-5 shadow-lg">
+      <div className="flex items-center justify-between mb-3 sm:mb-4">
+        <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          Listing Check
+        </span>
+        <span className="text-xs font-bold text-green-700 bg-green-50 px-2 py-1 rounded-full">
+          Eligible to List
+        </span>
+      </div>
+      <div className="space-y-1.5 sm:space-y-2 mb-3 sm:mb-4">
+        {rows.map((r, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <span className="text-xs w-24 text-gray-500">{r.label}</span>
+            <div className="flex-1 bg-gray-100 dark:bg-gray-800 rounded-full h-1.5 sm:h-2">
+              <div className={`${r.color} h-1.5 sm:h-2 rounded-full`} style={{ width: `${r.pct}%` }} />
+            </div>
+            <span className="text-xs text-gray-500 w-8 text-right">{r.status}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between bg-purple-50 dark:bg-purple-900/20 rounded-xl px-3 py-2 mb-3">
+        <span className="text-xs text-gray-600 dark:text-gray-400">Approx. bank payout on ₹599</span>
+        <span className="text-sm font-bold text-purple-700 dark:text-purple-400">₹436</span>
+      </div>
+      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-xl p-2.5 sm:p-3">
+        <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-1">⚠ Needs your attention</p>
+        <p className="text-xs text-red-600 dark:text-red-300">Please enter the Packer Name &amp; Full Address</p>
+      </div>
+    </div>
+  );
+}
+
 function PriceTrackingMock() {
   const [pulse, setPulse] = useState(false);
   useEffect(() => {
@@ -748,6 +788,29 @@ export default function AllFeaturesPage() {
       bg: "bg-white dark:bg-gray-950",
     },
     {
+      id: "amazon-product-listing",
+      tag: "NEW",
+      tagColor: "bg-green-100 text-green-700",
+      h2: "Amazon Product Listing Check, Price and Launch Without Seller Central Confusion",
+      desc: "Listing on Amazon.in should not mean fighting spreadsheets and error codes. Insydz's guided listing tool checks whether you can sell a product before you buy stock, shows only the fields your category needs, previews Amazon fees and your bank payout, and explains every mistake in plain English before you go live.",
+      outcomes: [
+        "Permission check by product name, barcode or Amazon product ID before you stock",
+        "Fee and payout preview for Amazon delivery or self ship, plus competitor price",
+        "All sizes, colors, flavors and packs set up together in one table",
+        "Mistakes explained in plain English, with launch now or scheduled in India time",
+      ],
+      howItWorks:
+        "Search the product to check permission, then fill a guided form that shows only the boxes Amazon India asks for. Saved brand, manufacturer and packer details fill in one click, GST slab and HSN are a dropdown away, and the mistake check runs before you publish or schedule the launch.",
+      scenario:
+        "A new apparel seller in Jaipur wants to list a cotton T-shirt in two colors and two sizes. Insydz confirms she is Eligible to List, shows an approximate payout of ₹436 on a ₹599 price, and flags one fix: 'Please enter the Packer Name & Full Address.' She adds it, sets up all four variations in one table, and schedules the launch for 10 AM the next morning.",
+      route: "/features/amazon-product-listing-feature",
+      mock: <ProductListingMock />,
+      flip: true,
+      gradient: "from-purple-600 to-pink-600",
+      icon: <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5" />,
+      bg: "bg-gray-50 dark:bg-gray-900",
+    },
+    {
       id: "festive-trend",
       tag: "Coming Soon 2026",
       tagColor: "bg-orange-100 text-orange-700",
@@ -765,10 +828,9 @@ export default function AllFeaturesPage() {
         "It's October 10th. Insydz alerts a home décor seller: 'Diwali demand peaks in 12 days. Earbuds and lighting accessories trending. 4 competitors already raising prices. Stock up. Update festive keywords now.' The seller acts immediately, optimizes listings, and captures early festive traffic while competitors are still reacting.",
       route: "/features/festive-trend-feature",
       mock: <FestiveTrendMock />,
-      flip: true,
       gradient: "from-orange-400 to-yellow-500",
       icon: <Flame className="w-4 h-4 sm:w-5 sm:h-5" />,
-      bg: "bg-gray-50 dark:bg-gray-900",
+      bg: "bg-white dark:bg-gray-950",
     },
   ];
 

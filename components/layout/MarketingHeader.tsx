@@ -29,6 +29,7 @@ import {
   LayoutGrid,
   Layers,
   BarChart3,
+  ClipboardList,
 } from "lucide-react";
 
 // Define types for menu items
@@ -154,6 +155,12 @@ const navigationMenu: NavigationMenu = {
       name: "Price Optimization",
       icon: <TrendingUp className="w-4 h-4" />,
       route: "/features/price-optimization-feature",
+    },
+    {
+      name: "Amazon Product Listing",
+      icon: <ClipboardList className="w-4 h-4" />,
+      badge: "NEW",
+      route: "/features/amazon-product-listing-feature",
     },
     {
       name: "Keyword & Rank Tracking",
