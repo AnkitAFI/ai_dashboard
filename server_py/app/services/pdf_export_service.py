@@ -308,7 +308,7 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
         ])
         
     u_col_widths = [130, 195, 55, 55, 50, 55, 42, 42, 42, 84]
-    u_table = Table(users_table_data, colWidths=u_col_widths, repeatRows=1)
+    u_table = Table(users_table_data, colWidths=u_col_widths, repeatRows=1, splitInRow=1)
     u_table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f1f5f9')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor('#1e293b')),
@@ -416,8 +416,8 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
             table_data.append([p_date, p_time, p_event, p_ip, p_path, p_track, p_details, p_ua])
             
         # Table Styling
-        col_widths = [58, 60, 74, 72, 120, 100, 208, 88]
-        t = Table(table_data, colWidths=col_widths, repeatRows=1)
+        col_widths = [57, 58, 74, 72, 116, 98, 203, 88]
+        t = Table(table_data, colWidths=col_widths, repeatRows=1, splitInRow=1)
         
         t.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f1f5f9')),
