@@ -34,7 +34,6 @@ CSV_HEADERS = [
     "Element Text",
     "Aria Label",
     "Tag Name",
-    "Class Name",
     "Extra Properties (JSON)",
 ]
 
@@ -51,7 +50,7 @@ _KNOWN_PROP_KEYS = {
     "text",
     "aria_label",
     "tagName",
-    "className",
+    "className",  # excluded from CSV and Extra Properties JSON to avoid noisy CSS strings
 }
 
 
@@ -92,10 +91,6 @@ def _behavior_log_to_csv_row(log: UserBehaviorLog) -> list:
     else:
         top_results_str = ""
 
-    class_name = props.get("className")
-    if isinstance(class_name, dict):
-        class_name = class_name.get("baseVal") or ""
-
     extra_props = {k: v for k, v in props.items() if k not in _KNOWN_PROP_KEYS}
     extra_json = json.dumps(extra_props, ensure_ascii=False, default=str) if extra_props else ""
 
@@ -122,7 +117,6 @@ def _behavior_log_to_csv_row(log: UserBehaviorLog) -> list:
         "" if props.get("text") is None else str(props.get("text")),
         "" if props.get("aria_label") is None else str(props.get("aria_label")),
         "" if props.get("tagName") is None else str(props.get("tagName")),
-        "" if class_name is None else str(class_name),
         extra_json,
     ]
 
