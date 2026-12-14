@@ -316,6 +316,7 @@ export default function AdminDashboard() {
   const [behaviorSearch, setBehaviorSearch] = useState<string>("");
   const [behaviorFilterType, setBehaviorFilterType] = useState<string>("all");
   const [behaviorLoading, setBehaviorLoading] = useState<boolean>(false);
+  const [behaviorCsvLoading, setBehaviorCsvLoading] = useState<boolean>(false);
   const [expandedLogIds, setExpandedLogIds] = useState<Record<number, boolean>>({});
   const toggleLogExpanded = (id: number) => {
     setExpandedLogIds(prev => ({ ...prev, [id]: !prev[id] }));
@@ -424,26 +425,43 @@ export default function AdminDashboard() {
     }
   };
 
+  const downloadBehaviorFile = async (endpoint: string, filename: string, errorMsg: string) => {
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: "GET",
+      credentials: "include",
+    });
+    if (!res.ok) throw new Error(errorMsg);
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  };
+
   const downloadBehaviorReport = async () => {
     try {
       toast({ title: "Generating PDF...", description: "Please wait while we generate the report. This might take a few seconds." });
-      const res = await fetch(`${API_BASE_URL}/api/admin/behavior-logs/export-pdf`, {
-        method: "GET",
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Failed to generate PDF");
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `behavior_logs_${new Date().getTime()}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      await downloadBehaviorFile("/api/admin/behavior-logs/export-pdf", `behavior_logs_${new Date().getTime()}.pdf`, "Failed to generate PDF");
     } catch (error: any) {
       console.error(error);
       toast({ title: "Export Error", description: error.message, variant: "destructive" });
+    }
+  };
+
+  const downloadBehaviorCsv = async () => {
+    setBehaviorCsvLoading(true);
+    try {
+      toast({ title: "Exporting Excel (CSV)...", description: "Streaming all behavior logs. Download will start shortly." });
+      await downloadBehaviorFile("/api/admin/behavior-logs/export-csv", `behavior_logs_${new Date().getTime()}.csv`, "Failed to export Excel (CSV)");
+    } catch (error: any) {
+      console.error(error);
+      toast({ title: "Export Error", description: error.message, variant: "destructive" });
+    } finally {
+      setBehaviorCsvLoading(false);
     }
   };
 
@@ -1830,6 +1848,16 @@ export default function AdminDashboard() {
                 <button onClick={downloadBehaviorReport} className="hdr-btn" style={{ color: "#4f46e5", borderColor: "#c7d2fe", background: "#e0e7ff" }}>
                   <Download size={13} />
                   Export PDF
+                </button>
+                <button
+                  onClick={downloadBehaviorCsv}
+                  disabled={behaviorCsvLoading}
+                  className="hdr-btn"
+                  style={{ color: "#15803d", borderColor: "#bbf7d0", background: "#ecfdf5", opacity: behaviorCsvLoading ? 0.6 : 1 }}
+                  title="Download all behavior logs as an Excel-compatible CSV file"
+                >
+                  <Download size={13} />
+                  {behaviorCsvLoading ? "Exporting…" : "Export Excel (CSV)"}
                 </button>
               </div>
 
