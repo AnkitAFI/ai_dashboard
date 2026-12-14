@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
-from app.db.session import get_db
+from app.db.session import get_db, SessionLocal
 from app.services.analytics_service import AnalyticsService
 from app.api.deps import r, get_optional_user, get_current_user
 from app.models.legacy_models import UserBehaviorLog, User
@@ -13,6 +13,7 @@ import json
 from datetime import datetime, timedelta
 from fastapi.responses import StreamingResponse
 from app.services.pdf_export_service import generate_behavior_logs_pdf
+from app.services.behavior_csv_service import stream_behavior_logs_csv
 from app.services.brevo_service import BrevoService
 
 router = APIRouter(tags=["Analytics"])
@@ -608,4 +609,20 @@ def export_admin_behavior_logs_pdf(
         pdf_buffer,
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+
+@router.get("/admin/behavior-logs/export-csv")
+def export_admin_behavior_logs_csv(
+    current_user: Any = Depends(get_current_user),
+):
+    ADMIN_EMAIL = "syatharthdelhi@gmail.com"
+    if current_user.email != ADMIN_EMAIL:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    filename = f"behavior_logs_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    return StreamingResponse(
+        stream_behavior_logs_csv(SessionLocal),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
