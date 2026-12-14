@@ -1,5 +1,6 @@
 import io
 from datetime import datetime
+from xml.sax.saxutils import escape
 import pytz
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib import colors
@@ -35,6 +36,71 @@ def parse_user_agent(ua: str) -> str:
         
     return f"{browser} on {os}"
 
+def _format_event_details(log: dict) -> str:
+    """Format event properties into escaped ReportLab Paragraph markup."""
+    props = log.get("properties")
+    if not isinstance(props, dict):
+        props = {}
+
+    event = log.get("event_type", "")
+    parts = []
+
+    filter_val = props.get("filter_value")
+    if filter_val is not None and str(filter_val).strip() != "":
+        parts.append(f"<b>Filter:</b> {escape(str(filter_val))}")
+
+    duration = props.get("duration_seconds")
+    if event in ("page_view", "page_exit") and duration is not None:
+        parts.append(f"<b>Dwell:</b> {escape(str(duration))}s")
+
+    # Product search details
+    query = props.get("query")
+    if query is not None and str(query).strip() != "":
+        parts.append(f"<b>Query:</b> {escape(str(query))}")
+
+    results_count = props.get("results_count")
+    if results_count is not None:
+        parts.append(f"<b>Results:</b> {escape(str(results_count))}")
+
+    trigger = props.get("trigger")
+    if trigger is not None and str(trigger).strip() != "":
+        parts.append(f"<b>Trigger:</b> {escape(str(trigger))}")
+
+    top_results = props.get("top_results")
+    if top_results:
+        if isinstance(top_results, (list, tuple)):
+            formatted_top = ", ".join(str(item) for item in top_results if item is not None)
+        else:
+            formatted_top = str(top_results)
+        if formatted_top.strip():
+            parts.append(f"<b>Top Results:</b> {escape(formatted_top)}")
+
+    # Click / rage-click details
+    click_count = props.get("click_count")
+    if click_count is not None:
+        parts.append(f"<b>Clicks:</b> {escape(str(click_count))}")
+
+    text_val = props.get("text")
+    if text_val is not None and str(text_val).strip() != "":
+        parts.append(f"<b>Text:</b> {escape(str(text_val))}")
+
+    aria_label = props.get("aria_label")
+    if aria_label is not None and str(aria_label).strip() != "":
+        parts.append(f"<b>Aria:</b> {escape(str(aria_label))}")
+
+    tag_name = props.get("tagName")
+    if tag_name is not None and str(tag_name).strip() != "":
+        parts.append(f"<b>Tag:</b> {escape(str(tag_name))}")
+
+    class_name = props.get("className")
+    if isinstance(class_name, dict):
+        class_name = class_name.get("baseVal") or ""
+    if class_name is not None and str(class_name).strip() != "":
+        parts.append(f"<b>Class:</b> {escape(str(class_name))}")
+
+    return "<br/>".join(parts) if parts else "—"
+
+
 def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> io.BytesIO:
     """
     Generate a highly refined, structured PDF report for user behavior logs with charts.
@@ -56,6 +122,7 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
         'ReportTitle',
         parent=styles['Heading1'],
         fontSize=24,
+        leading=28,
         textColor=colors.HexColor('#1e293b'),
         spaceAfter=15,
         alignment=1 # Center
@@ -65,6 +132,7 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
         'ReportSubtitle',
         parent=styles['Normal'],
         fontSize=12,
+        leading=15,
         textColor=colors.HexColor('#64748b'),
         spaceAfter=25,
         alignment=1
@@ -74,24 +142,39 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
         'UserHeader',
         parent=styles['Heading2'],
         fontSize=16,
+        leading=20,
         textColor=colors.HexColor('#4f46e5'),
-        spaceBefore=25,
-        spaceAfter=8
+        spaceBefore=20,
+        spaceAfter=6,
+        wordWrap='CJK',
+        keepWithNext=True
     )
     
     mini_summary_style = ParagraphStyle(
         'MiniSummary',
         parent=styles['Normal'],
         fontSize=10,
+        leading=14,
         textColor=colors.HexColor('#64748b'),
-        spaceAfter=15
+        spaceAfter=12,
+        keepWithNext=True
     )
     
+    header_cell_style = ParagraphStyle(
+        'HeaderCell',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=8.5,
+        leading=10,
+        textColor=colors.HexColor('#1e293b')
+    )
+
     cell_style = ParagraphStyle(
         'NormalCell',
         parent=styles['Normal'],
         fontName='Helvetica',
-        fontSize=9,
+        fontSize=8,
+        leading=10,
         textColor=colors.HexColor('#334155'),
         wordWrap='CJK'
     )
@@ -138,9 +221,9 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
     
     # Pie Chart for overall event breakdown
     if overall_event_counts:
-        d = Drawing(400, 200)
+        d = Drawing(700, 200)
         pie = Pie()
-        pie.x = 100
+        pie.x = 140
         pie.y = 20
         pie.width = 160
         pie.height = 160
@@ -157,8 +240,8 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
         
         # Add legend
         legend = Legend()
-        legend.x = 280
-        legend.y = 160
+        legend.x = 340
+        legend.y = 165
         legend.dx = 8
         legend.dy = 8
         legend.fontName = 'Helvetica'
@@ -167,11 +250,11 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
         legend.columnMaximum = 10
         legend.strokeWidth = 1
         legend.strokeColor = colors.black
-        legend.deltax = 75
-        legend.deltay = 10
+        legend.deltax = 120
+        legend.deltay = 12
         legend.autoXPadding = 5
-        legend.yGap = 0
-        legend.dxTextSpace = 5
+        legend.yGap = 2
+        legend.dxTextSpace = 6
         legend.alignment = 'right'
         
         legend.colorNamePairs = [(pie.slices[i].fillColor, labels[i]) for i in range(len(data))]
@@ -186,7 +269,10 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
     
     # All Users Details Section
     elements.append(Paragraph("<b>All Users Summary</b>", styles['Heading2']))
-    users_table_data = [["Name", "Email", "Tier", "Status", "AI Chat", "Analysis", "SOV", "Store", "Ads", "Joined Date"]]
+    users_table_data = [[
+        Paragraph(h, header_cell_style)
+        for h in ["Name", "Email", "Tier", "Status", "AI Chat", "Analysis", "SOV", "Store", "Ads", "Joined Date"]
+    ]]
     for email, u_info in user_data.items():
         name = u_info.get("name", "Unknown User")
         tier = str(u_info.get("tier", "free")).capitalize()
@@ -208,22 +294,38 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
                 joined = dt.strftime("%b %d, %Y")
             except:
                 joined = str(joined)[:10]
-        users_table_data.append([name, email, tier, status, ai_used, analysis_used, sov_used, store_conn, ads_conn, joined])
+        users_table_data.append([
+            Paragraph(escape(str(name)), cell_style),
+            Paragraph(escape(str(email)), cell_style),
+            Paragraph(escape(tier), cell_style),
+            Paragraph(escape(status), cell_style),
+            ai_used,
+            analysis_used,
+            sov_used,
+            store_conn,
+            ads_conn,
+            Paragraph(escape(str(joined)), cell_style),
+        ])
         
-    u_col_widths = [110, 150, 50, 50, 50, 50, 45, 45, 45, 80]
+    u_col_widths = [130, 195, 55, 55, 50, 55, 42, 42, 42, 84]
     u_table = Table(users_table_data, colWidths=u_col_widths, repeatRows=1)
     u_table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f1f5f9')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor('#1e293b')),
         ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, 0), 10),
-        ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+        ('FONTSIZE', (0, 0), (-1, 0), 8.5),
+        ('TOPPADDING', (0, 0), (-1, 0), 7),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 7),
+        ('LEFTPADDING', (0, 0), (-1, -1), 4),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 4),
+        ('TOPPADDING', (0, 1), (-1, -1), 4),
+        ('BOTTOMPADDING', (0, 1), (-1, -1), 4),
         ('BACKGROUND', (0, 1), (-1, -1), colors.white),
         ('TEXTCOLOR', (0, 1), (-1, -1), colors.HexColor('#334155')),
         ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-        ('FONTSIZE', (0, 1), (-1, -1), 9),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('FONTSIZE', (0, 1), (-1, -1), 8),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
     ]))
     for i in range(2, len(users_table_data), 2):
@@ -237,6 +339,7 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
         'rage_click': '#dc2626', # Red
         'element_click': '#059669', # Green
         'page_exit': '#d97706', # Orange
+        'product_search': '#7c3aed', # Purple
     }
     
     # Build tables for each user
@@ -257,7 +360,7 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
         pv = u_counts.get('page_view', 0)
         cl = u_counts.get('element_click', 0)
         
-        header_text = f"{name} (ID: {u_id}) - {email}"
+        header_text = f"{escape(str(name))} (ID: {escape(str(u_id))}) - {escape(str(email))}"
         elements.append(Paragraph(header_text, user_header_style))
         
         summary_text = f"<b>Total Events:</b> {len(u_logs)} &nbsp;|&nbsp; <b>Page Views:</b> {pv} &nbsp;|&nbsp; <b>Clicks:</b> {cl} &nbsp;|&nbsp; <b>Rage Clicks:</b> {rc}"
@@ -267,7 +370,10 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
         elements.append(Paragraph(summary_text, mini_summary_style))
         
         # Table Header
-        table_data = [["Date", "Time", "Event Type", "IP Address", "Page Path", "Device/Browser"]]
+        table_data = [[
+            Paragraph(h, header_cell_style)
+            for h in ["Date", "Time", "Event Type", "IP Address", "Page Path", "Track ID", "Filter / Event Details", "Device / Browser"]
+        ]]
         
         # Sort logs chronologically for this user
         u_logs.sort(key=lambda x: x.get('created_at', ''))
@@ -291,19 +397,26 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
             path = log.get('page_path', '')
             ua = log.get('user_agent', '')
             parsed_ua = parse_user_agent(ua)
+            props = log.get('properties') if isinstance(log.get('properties'), dict) else {}
+            track_id = props.get('track_id') or props.get('id') or '—'
+            details_markup = _format_event_details(log)
             
-            p_ip = Paragraph(str(ip), cell_style)
-            p_path = Paragraph(str(path), cell_style)
-            p_ua = Paragraph(parsed_ua, cell_style)
+            p_date = Paragraph(escape(date_str), cell_style)
+            p_time = Paragraph(escape(time_str), cell_style)
+            p_ip = Paragraph(escape(str(ip)), cell_style)
+            p_path = Paragraph(escape(str(path)), cell_style)
+            p_track = Paragraph(escape(str(track_id)), cell_style)
+            p_details = Paragraph(details_markup, cell_style)
+            p_ua = Paragraph(escape(parsed_ua), cell_style)
             
             # Color event
             evt_color = event_colors.get(event, '#475569')
-            p_event = Paragraph(f'<font color="{evt_color}"><b>{event}</b></font>', cell_style)
+            p_event = Paragraph(f'<font color="{evt_color}"><b>{escape(str(event))}</b></font>', cell_style)
             
-            table_data.append([date_str, time_str, p_event, p_ip, p_path, p_ua])
+            table_data.append([p_date, p_time, p_event, p_ip, p_path, p_track, p_details, p_ua])
             
         # Table Styling
-        col_widths = [65, 65, 85, 90, 225, 230]
+        col_widths = [58, 60, 74, 72, 120, 100, 208, 88]
         t = Table(table_data, colWidths=col_widths, repeatRows=1)
         
         t.setStyle(TableStyle([
@@ -311,13 +424,18 @@ def generate_behavior_logs_pdf(logs: List[dict], user_data: Dict[str, dict]) -> 
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor('#1e293b')),
             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
             ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 10),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+            ('FONTSIZE', (0, 0), (-1, 0), 9),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 8),
+            ('TOPPADDING', (0, 0), (-1, 0), 8),
+            ('LEFTPADDING', (0, 0), (-1, -1), 4),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 4),
+            ('TOPPADDING', (0, 1), (-1, -1), 4),
+            ('BOTTOMPADDING', (0, 1), (-1, -1), 4),
             ('BACKGROUND', (0, 1), (-1, -1), colors.white),
             ('TEXTCOLOR', (0, 1), (-1, -1), colors.HexColor('#334155')),
             ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
-            ('FONTSIZE', (0, 1), (-1, -1), 9),
-            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('FONTSIZE', (0, 1), (-1, -1), 8),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
             ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
             # Alternating row colors
             * [('BACKGROUND', (0, i), (-1, i), colors.HexColor('#f8fafc')) for i in range(2, len(table_data), 2)]
