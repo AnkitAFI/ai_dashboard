@@ -818,3 +818,68 @@ class AmazonSPAPIListingSubmission(Base):
 
     submitted_at = Column(DateTime(timezone=True), server_default=func.now())
     completed_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class UserAttribution(Base):
+    """Stores marketing & ad click attribution (UTMs, referrer, Google click IDs) per user."""
+    __tablename__ = "user_attributions"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users_auth.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
+
+    # Normalized source classification (e.g. instagram/reel, facebook/cpc, google/cpc, google/organic, direct)
+    channel = Column(String(100), nullable=True, index=True)
+    sub_channel = Column(String(100), nullable=True, index=True)
+
+    # Standard UTM parameters
+    utm_source = Column(String(255), nullable=True)
+    utm_medium = Column(String(255), nullable=True)
+    utm_campaign = Column(String(255), nullable=True)
+    utm_content = Column(String(255), nullable=True)
+    utm_term = Column(String(255), nullable=True)
+
+    # Google Ads click IDs & capture timestamp (last-click within 90 days)
+    gclid = Column(String(255), nullable=True, index=True)
+    gbraid = Column(String(255), nullable=True)
+    wbraid = Column(String(255), nullable=True)
+    gclid_captured_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Meta / general click & referrer metadata
+    fbclid = Column(String(255), nullable=True)
+    referrer_url = Column(Text, nullable=True)
+    landing_page = Column(Text, nullable=True)
+    signup_method = Column(String(50), nullable=True)  # "email" | "google"
+    raw_params = Column(JSONB, nullable=True)
+
+    first_touch_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class GoogleAdsConversion(Base):
+    """Queue & audit log for Google Ads 'Plan purchase' offline conversion uploads (first paid plan only)."""
+    __tablename__ = "google_ads_conversions"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users_auth.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
+    payment_order_id = Column(Integer, nullable=True, unique=True, index=True)
+    plan_id = Column(String(50), nullable=False)
+
+    # Click IDs + Enhanced Conversions SHA-256 email
+    gclid = Column(String(255), nullable=True)
+    gbraid = Column(String(255), nullable=True)
+    wbraid = Column(String(255), nullable=True)
+    sha256_email = Column(String(64), nullable=True)
+
+    # Google Ads conversion template fields
+    conversion_name = Column(String(100), nullable=False, default="Plan purchase")
+    conversion_time = Column(String(40), nullable=False)  # yyyy-MM-dd HH:mm:ss+05:30
+    conversion_value = Column(Numeric(12, 2), nullable=False)
+    conversion_currency = Column(String(10), nullable=False, default="INR")
+    order_id = Column(String(120), nullable=False, unique=True)
+
+    # Export / upload lifecycle
+    upload_status = Column(String(30), nullable=False, default="pending", index=True)  # pending | uploaded | skipped_expired | failed
+    upload_error = Column(Text, nullable=True)
+    uploaded_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

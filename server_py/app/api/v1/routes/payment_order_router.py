@@ -542,6 +542,7 @@ def billing_preview(
 @router.post("/create-subscription")
 def create_subscription(
     data:         CreateOrderRequest,
+    request:      Request,
     current_user: User = Depends(get_current_user),
     db:           Session     = Depends(get_db),
 ):
@@ -549,6 +550,9 @@ def create_subscription(
         raise HTTPException(403, "Not authorised")
     if data.plan_id not in PLAN_PRICES:
         raise HTTPException(400, f"Unknown plan: {data.plan_id}")
+
+    from app.services.attribution_service import refresh_click_id_for_free_user
+    refresh_click_id_for_free_user(db, current_user, request, None)
         
     rzp_plan_id = RAZORPAY_PLAN_STARTER if data.plan_id == "starter" else RAZORPAY_PLAN_BASIC if data.plan_id == "basic" else RAZORPAY_PLAN_PREMIUM if data.plan_id == "premium" else None
     if not rzp_plan_id:
@@ -655,6 +659,7 @@ def create_subscription(
 @router.post("/create-order")
 def create_payment_order(
     data:         CreateOrderRequest,
+    request:      Request,
     current_user: User = Depends(get_current_user),
     db:           Session     = Depends(get_db),
 ):
@@ -662,6 +667,9 @@ def create_payment_order(
         raise HTTPException(403, "Not authorised")
     if data.plan_id not in PLAN_PRICES:
         raise HTTPException(400, f"Unknown plan: {data.plan_id}")
+
+    from app.services.attribution_service import refresh_click_id_for_free_user
+    refresh_click_id_for_free_user(db, current_user, request, None)
 
     now    = get_ist_now()
     active = _active_order(current_user.id, db)
@@ -913,6 +921,10 @@ def verify_subscription(
         
         _sync_user(current_user, db_order, db)
 
+        # Log Google Ads 'Plan purchase' conversion (first paid plan only, non-blocking)
+        from app.services.attribution_service import record_plan_purchase_conversion
+        record_plan_purchase_conversion(db, current_user, db_order)
+
         # Email receipt
         try:
             _email_payment_confirmed(
@@ -1045,6 +1057,10 @@ def verify_payment(
 
         db.flush()
         _sync_user(current_user, order, db)
+
+        # Log Google Ads 'Plan purchase' conversion (first paid plan only, non-blocking)
+        from app.services.attribution_service import record_plan_purchase_conversion
+        record_plan_purchase_conversion(db, current_user, order)
     except Exception as e:
         db.rollback()
         logger.error("verify_payment DB error activating plan: %s", e, exc_info=True)
@@ -1408,6 +1424,10 @@ async def razorpay_webhook(
         
         db.commit()
 
+        # Log Google Ads 'Plan purchase' conversion (first paid plan only, non-blocking)
+        from app.services.attribution_service import record_plan_purchase_conversion
+        record_plan_purchase_conversion(db, user, new_order)
+
         # ── AUDIT LOG ──────────────────────────────────────────────────────
         _log_subscription_event(
             db, user_id, "subscription.renewed",
@@ -1485,6 +1505,8 @@ async def razorpay_webhook(
         user = db.query(User).filter(User.id == order.user_id).first()
         if user:
             _sync_user(user, order, db)
+            from app.services.attribution_service import record_plan_purchase_conversion
+            record_plan_purchase_conversion(db, user, order)
         else:
             db.commit()
         print(f"✅ Webhook: one-time order {order.id} activated")

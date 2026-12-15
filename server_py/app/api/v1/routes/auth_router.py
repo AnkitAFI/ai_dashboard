@@ -3,9 +3,10 @@ from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from datetime import timedelta
+from typing import Optional
 
 from app.db.session import get_db
-from app.schemas.user_schema import UserCreate, UserOut, OnboardingUpdate, UserProfileUpdate
+from app.schemas.user_schema import UserCreate, UserOut, OnboardingUpdate, UserProfileUpdate, AttributionData
 from app.services.user_service import UserService
 from app.core.security import create_access_token
 from app.api.deps import get_current_user, get_admin_user, log_admin_action
@@ -38,6 +39,7 @@ class MFADisableRequest(BaseModel):
 class GoogleLoginRequest(BaseModel):
     id_token: str
     remember_me: bool = False
+    attribution: Optional[AttributionData] = None
 
 class SendMobileOTPRequest(BaseModel):
     mobile_number: str
@@ -261,15 +263,19 @@ def google_login(
     # 3. If user still does not exist, do NOT create DB account yet. Cache in Redis.
     if not user:
         from app.api.v1.routes.legacy_router import store_abandoned_signup
+        from app.services.attribution_service import extract_attribution_from_request
         from datetime import datetime, timezone
         
+        attribution_data = extract_attribution_from_request(request, req.attribution)
+
         # Cache their Google data securely
         temp_google_data = {
             "email": email,
             "google_id": google_id,
             "first_name": google_data.get("first_name", ""),
             "last_name": google_data.get("last_name", ""),
-            "picture": google_data.get("picture", "")
+            "picture": google_data.get("picture", ""),
+            "attribution": attribution_data,
         }
         
         # We use MOBILE_OTP_CACHE (or a dedicated Google cache) to hold their data
@@ -323,6 +329,9 @@ def google_login(
     )
     db.add(audit_log)
     db.commit()
+
+    from app.services.attribution_service import refresh_click_id_for_free_user
+    refresh_click_id_for_free_user(db, user, request, req.attribution)
 
     max_age = SESSION_EXPIRE_DAYS_REMEMBER * 24 * 60 * 60 if req.remember_me else SESSION_EXPIRE_DAYS_NO_REMEMBER * 24 * 60 * 60
 
@@ -488,6 +497,11 @@ def google_verify_otp(
         {"mobile_number_hash": mobile_hash}, synchronize_session=False
     )
     db.commit()
+
+    # Save marketing & Google Ads click attribution (non-blocking)
+    from app.services.attribution_service import extract_attribution_from_request, save_user_attribution
+    google_attr = pending_data.get("attribution") or extract_attribution_from_request(request, None)
+    save_user_attribution(db, user.id, google_attr, signup_method="google")
     
     # Clear abandoned signup and cache
     delete_abandoned_signup(req.email)
@@ -750,6 +764,9 @@ def mfa_verify_login(req: MFALoginRequest, request: Request, response: Response,
         )
         db.add(audit_log)
         db.commit()
+
+        from app.services.attribution_service import refresh_click_id_for_free_user
+        refresh_click_id_for_free_user(db, user_obj, request, None)
         
         max_age = SESSION_EXPIRE_DAYS_REMEMBER * 24 * 60 * 60 if req.remember_me else SESSION_EXPIRE_DAYS_NO_REMEMBER * 24 * 60 * 60
         

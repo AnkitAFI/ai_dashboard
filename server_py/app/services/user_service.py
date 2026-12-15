@@ -29,6 +29,10 @@ class UserService:
             ip_hash = hashlib.sha256(ip.encode('utf-8')).hexdigest()
         
         new_user = user_repo.create(db, user, hashed, interests, ip_hash=ip_hash)
+
+        from app.services.attribution_service import extract_attribution_from_request, save_user_attribution
+        attr_data = extract_attribution_from_request(request, getattr(user, "attribution", None))
+        save_user_attribution(db, new_user.id, attr_data, signup_method="email")
         
         if background_tasks:
             from app.services.brevo_service import BrevoService

@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { API_BASE_URL } from "@/lib/config";
 import { GoogleLogin, useGoogleOneTapLogin } from "@react-oauth/google";
+import { getAttributionPayload } from "@/lib/attribution";
 
 interface GoogleLoginButtonProps {
   rememberMe?: boolean;
@@ -62,6 +63,7 @@ export function GoogleLoginButton({ rememberMe = false, onSuccess }: GoogleLogin
         body: JSON.stringify({
           id_token: idToken,
           remember_me: rememberMe,
+          attribution: getAttributionPayload() ?? null,
         }),
       });
 

@@ -40,6 +40,7 @@ import {
 import ExpertButton from "../components/Expertbutton";
 import VideoButton from "../components/Videobutton";
 import { IsoLogo } from "@/components/ui/iso-badge";
+import { getAttributionPayload } from "@/lib/attribution";
 
 export default function Login() {
   const router = useRouter();
@@ -104,6 +105,7 @@ export default function Login() {
           email: formData.email,
           password: formData.password,
           remember_me: rememberMe,
+          attribution: getAttributionPayload() ?? null,
         }),
       });
 

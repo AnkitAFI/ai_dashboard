@@ -477,6 +477,7 @@ import { sanitizeApiError } from "@/lib/sanitize-error";
 import ExpertButton from "../components/Expertbutton";
 import VideoButton from "../components/Videobutton";
 import { GoogleLoginButton } from "@/components/auth/google-login-button";
+import { getAttributionPayload } from "@/lib/attribution";
 
 interface SignupFormData {
   firstName: string;
@@ -663,6 +664,7 @@ function SignupContent() {
           location: null,
           business_interests: [],
           mobile_number: cleanedMobile,
+          attribution: getAttributionPayload() ?? null,
         }),
       });
 
