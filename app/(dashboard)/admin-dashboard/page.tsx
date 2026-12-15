@@ -155,7 +155,107 @@ export default function AdminDashboard() {
   const [userPageSize, setUserPageSize] = useState<number>(50);
 
   // Tab & User Behavior logs state
-  const [activeTab, setActiveTab] = useState<"overview" | "behavior" | "promo" | "compliance" | "seller_orders" | "listing_orders">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "behavior" | "promo" | "compliance" | "seller_orders" | "listing_orders" | "attribution">("overview");
+
+  // Attribution & Google Ads Conversions state
+  interface AttributionChannelRow {
+    channel: string;
+    sub_channel: string;
+    utm_campaign: string | null;
+    utm_content: string | null;
+    signups: number;
+    paid_users: number;
+  }
+  interface GoogleAdsConvRow {
+    id: number;
+    user_id: number;
+    payment_order_id: number | null;
+    plan_id: string;
+    gclid: string | null;
+    gbraid: string | null;
+    wbraid: string | null;
+    sha256_email: string | null;
+    conversion_name: string;
+    conversion_time: string;
+    conversion_value: number;
+    conversion_currency: string;
+    order_id: string;
+    upload_status: string;
+    upload_error: string | null;
+    uploaded_at: string | null;
+    created_at: string | null;
+  }
+  const [attrChannels, setAttrChannels] = useState<AttributionChannelRow[]>([]);
+  const [attrConvCounts, setAttrConvCounts] = useState<Record<string, number>>({});
+  const [googleAdsConvs, setGoogleAdsConvs] = useState<GoogleAdsConvRow[]>([]);
+  const [attrStatusFilter, setAttrStatusFilter] = useState<string>("all");
+  const [attrLoading, setAttrLoading] = useState<boolean>(false);
+  const [attrCsvDownloading, setAttrCsvDownloading] = useState<boolean>(false);
+
+  const fetchAttributionData = async (statusFilter: string = attrStatusFilter) => {
+    setAttrLoading(true);
+    try {
+      const convUrl =
+        statusFilter && statusFilter !== "all"
+          ? `${API_BASE_URL}/api/admin/attribution/google-ads-conversions?status=${encodeURIComponent(statusFilter)}&limit=200`
+          : `${API_BASE_URL}/api/admin/attribution/google-ads-conversions?limit=200`;
+
+      const [sumRes, convRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/admin/attribution/summary`, {
+          credentials: "include",
+          cache: "no-store",
+        }),
+        fetch(convUrl, {
+          credentials: "include",
+          cache: "no-store",
+        }),
+      ]);
+
+      if (sumRes.ok) {
+        const sumData = await sumRes.json();
+        setAttrChannels(sumData.channels || []);
+        setAttrConvCounts(sumData.google_ads_conversions || {});
+      }
+      if (convRes.ok) {
+        const convData = await convRes.json();
+        setGoogleAdsConvs(Array.isArray(convData) ? convData : []);
+      }
+      setLastUpd(new Date());
+    } catch (err) {
+      console.error("Error fetching attribution data:", err);
+    } finally {
+      setAttrLoading(false);
+    }
+  };
+
+  const downloadGoogleAdsCsv = async (markUploaded: boolean) => {
+    setAttrCsvDownloading(true);
+    try {
+      const endpoint = `/api/admin/attribution/google-ads-conversions.csv?status=pending${markUploaded ? "&mark_uploaded=true" : ""}`;
+      await downloadBehaviorFile(
+        endpoint,
+        `google_ads_plan_purchase_${new Date().toISOString().slice(0, 10)}.csv`,
+        "Failed to export Google Ads CSV"
+      );
+      toast({
+        title: "CSV Exported",
+        description: markUploaded
+          ? "Pending conversions downloaded and marked as uploaded."
+          : "Pending conversions downloaded in Google Ads format.",
+      });
+      if (markUploaded) {
+        fetchAttributionData();
+      }
+    } catch (err: any) {
+      toast({
+        title: "Export Error",
+        description: err.message || "Failed to download CSV.",
+        variant: "destructive",
+      });
+    } finally {
+      setAttrCsvDownloading(false);
+    }
+  };
 
   // Listing Wallet & Orders state
   interface ListingServiceAdminOrder {
@@ -367,6 +467,9 @@ export default function AdminDashboard() {
     }
     if (activeTab === "listing_orders" && user?.email === ADMIN_EMAIL) {
       fetchListingOrders();
+    }
+    if (activeTab === "attribution" && user?.email === ADMIN_EMAIL) {
+      fetchAttributionData();
     }
   }, [activeTab]);
 
@@ -845,7 +948,9 @@ export default function AdminDashboard() {
                     ? "Publication Compliance Logs"
                     : activeTab === "listing_orders"
                       ? "Listing Wallet & Progress Tracker"
-                      : "Assisted Seller Setup Orders"}
+                      : activeTab === "attribution"
+                        ? "Acquisition Attribution & Google Ads"
+                        : "Assisted Seller Setup Orders"}
           </h1>
           <p className="page-subtitle">
             {activeTab === "overview"
@@ -858,7 +963,9 @@ export default function AdminDashboard() {
                     ? "Immutable proof-of-publish records. Every listing ever pushed live."
                     : activeTab === "listing_orders"
                       ? "Track wallet-purchased listings per platform and update how many listings are completed."
-                      : "Direct assisted seller onboarding bookings & WhatsApp contacts."}
+                      : activeTab === "attribution"
+                        ? "Track signups by channel (Instagram Reels, Posts, Facebook, Google) and Google Ads Plan purchase conversions."
+                        : "Direct assisted seller onboarding bookings & WhatsApp contacts."}
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -875,7 +982,9 @@ export default function AdminDashboard() {
                     ? () => fetchComplianceLogs(compliancePage)
                     : activeTab === "listing_orders"
                       ? () => fetchListingOrders()
-                      : () => fetchSellerOrders()
+                      : activeTab === "attribution"
+                        ? () => fetchAttributionData()
+                        : () => fetchSellerOrders()
             }
             className="hdr-btn"
           >
@@ -887,6 +996,8 @@ export default function AdminDashboard() {
       {/* Tab Switcher */}
       <div style={{
         display: "inline-flex",
+        flexWrap: "wrap",
+        gap: 2,
         background: "#f1f5f9",
         padding: 4,
         borderRadius: 10,
@@ -994,6 +1105,23 @@ export default function AdminDashboard() {
           }}
         >
           Listing Wallet & Tracker
+        </button>
+        <button
+          onClick={() => setActiveTab("attribution")}
+          style={{
+            padding: "6px 16px",
+            borderRadius: 8,
+            fontSize: 12,
+            fontWeight: 600,
+            background: activeTab === "attribution" ? "white" : "transparent",
+            color: activeTab === "attribution" ? "#4f46e5" : "#64748b",
+            boxShadow: activeTab === "attribution" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            border: "none",
+            cursor: "pointer",
+            transition: "all 0.2s"
+          }}
+        >
+          Attribution & Ads
         </button>
       </div>
 
@@ -2953,6 +3081,210 @@ export default function AdminDashboard() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {activeTab === "attribution" && (
+        <div className="fade-in">
+          {/* Summary KPI Cards */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14, marginBottom: 18 }}>
+            {[
+              {
+                label: "Attributed Signups",
+                value: attrChannels.reduce((acc, r) => acc + (r.signups || 0), 0),
+                sub: `${attrChannels.length} channel/campaign groups`,
+                icon: <Globe size={18} />,
+                grad: "linear-gradient(135deg,#6366f1,#8b5cf6)",
+              },
+              {
+                label: "Attributed Paid Users",
+                value: attrChannels.reduce((acc, r) => acc + (r.paid_users || 0), 0),
+                sub: "Subscribed from tracked channels",
+                icon: <TrendingUp size={18} />,
+                grad: "linear-gradient(135deg,#10b981,#059669)",
+              },
+              {
+                label: "Google Ads Pending",
+                value: attrConvCounts.pending ?? 0,
+                sub: "Ready for Google Ads upload",
+                icon: <Clock size={18} />,
+                grad: "linear-gradient(135deg,#f59e0b,#f97316)",
+              },
+              {
+                label: "Google Ads Uploaded",
+                value: attrConvCounts.uploaded ?? 0,
+                sub: `${attrConvCounts.skipped_expired ?? 0} expired (>90d)`,
+                icon: <CheckCircle2 size={18} />,
+                grad: "linear-gradient(135deg,#06b6d4,#0284c7)",
+              },
+            ].map((c, idx) => (
+              <div key={idx} className="kpi-card" style={{ opacity: 1 }}>
+                <div style={{ flex: 1 }}>
+                  <p style={{ margin: "0 0 8px", fontSize: 10, fontWeight: 600, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                    {c.label}
+                  </p>
+                  <p style={{ margin: "0 0 6px", fontSize: 26, fontWeight: 700, color: "#1e293b", lineHeight: 1 }}>
+                    {c.value.toLocaleString("en-IN")}
+                  </p>
+                  <p style={{ margin: 0, fontSize: 11, color: "#64748b" }}>{c.sub}</p>
+                </div>
+                <div style={{ width: 44, height: 44, borderRadius: 12, flexShrink: 0, background: c.grad, display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
+                  {c.icon}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Channel Attribution Breakdown */}
+          <div className="panel" style={{ padding: 0, overflow: "hidden" }}>
+            <div style={{ padding: "16px 18px", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+              <div>
+                <p style={{ margin: "0 0 2px", fontSize: 15, fontWeight: 700, color: "#1e293b" }}>Signups & Paid Conversions by Channel</p>
+                <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>Tracks Instagram (Reel, Post, Story, Bio), Facebook, Google Ads, Google Organic & Direct</p>
+              </div>
+            </div>
+
+            {attrLoading ? (
+              <div style={{ padding: 40, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>Loading attribution summary...</div>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr>
+                      {["Channel", "Placement / Medium", "Campaign", "Content / Creative", "Signups", "Paid Users", "Conv. Rate"].map((h) => (
+                        <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.1em", whiteSpace: "nowrap", borderBottom: "1px solid #f1f5f9", background: "#f8fafc" }}>
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {attrChannels.map((row, idx) => (
+                      <tr key={idx} className="tbl-row">
+                        <td style={{ padding: "11px 14px" }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, background: "#eef2ff", color: "#4f46e5", padding: "3px 10px", borderRadius: 12, textTransform: "capitalize" }}>
+                            {row.channel}
+                          </span>
+                        </td>
+                        <td style={{ padding: "11px 14px", fontSize: 12, fontWeight: 600, color: "#334155", textTransform: "capitalize" }}>
+                          {row.sub_channel}
+                        </td>
+                        <td style={{ padding: "11px 14px", fontSize: 12, color: "#64748b" }}>{row.utm_campaign || "—"}</td>
+                        <td style={{ padding: "11px 14px", fontSize: 12, color: "#64748b" }}>{row.utm_content || "—"}</td>
+                        <td style={{ padding: "11px 14px", fontSize: 13, fontWeight: 700, color: "#1e293b" }}>{row.signups}</td>
+                        <td style={{ padding: "11px 14px", fontSize: 13, fontWeight: 700, color: "#10b981" }}>{row.paid_users}</td>
+                        <td style={{ padding: "11px 14px", fontSize: 12, fontWeight: 600, color: "#475569" }}>
+                          {pct(row.paid_users, row.signups)}%
+                        </td>
+                      </tr>
+                    ))}
+                    {attrChannels.length === 0 && (
+                      <tr>
+                        <td colSpan={7} style={{ padding: 40, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
+                          No attributed signups recorded yet. New signups from tracked links will appear here.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Google Ads Plan Purchase Conversions */}
+          <div className="panel" style={{ padding: 0, overflow: "hidden" }}>
+            <div style={{ padding: "16px 18px", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+              <div>
+                <p style={{ margin: "0 0 2px", fontSize: 15, fontWeight: 700, color: "#1e293b" }}>Google Ads &ldquo;Plan purchase&rdquo; Conversions</p>
+                <p style={{ margin: 0, fontSize: 12, color: "#94a3b8" }}>First paid subscription per Google Ads click (excludes renewals, AI credits, and ₹999 setup orders)</p>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <select
+                  value={attrStatusFilter}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setAttrStatusFilter(val);
+                    fetchAttributionData(val);
+                  }}
+                  className="tbl-select"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="uploaded">Uploaded</option>
+                  <option value="skipped_expired">Skipped (&gt;90d)</option>
+                  <option value="failed">Failed</option>
+                </select>
+                <button
+                  onClick={() => downloadGoogleAdsCsv(false)}
+                  disabled={attrCsvDownloading}
+                  className="hdr-btn"
+                >
+                  <Download size={13} /> Download Pending CSV
+                </button>
+                <button
+                  onClick={() => downloadGoogleAdsCsv(true)}
+                  disabled={attrCsvDownloading}
+                  className="hdr-btn"
+                  style={{ background: "#4f46e5", color: "white", borderColor: "#4f46e5" }}
+                >
+                  <Download size={13} /> Download &amp; Mark Uploaded
+                </button>
+              </div>
+            </div>
+
+            {attrLoading ? (
+              <div style={{ padding: 40, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>Loading Google Ads conversions...</div>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr>
+                      {["User ID", "Plan", "Value (INR)", "Conversion Time (IST)", "Click ID (gclid / gbraid / wbraid)", "Order ID", "Status"].map((h) => (
+                        <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.1em", whiteSpace: "nowrap", borderBottom: "1px solid #f1f5f9", background: "#f8fafc" }}>
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {googleAdsConvs.map((c) => {
+                      const clickId = c.gclid || c.gbraid || c.wbraid || "—";
+                      const badgeStyle =
+                        c.upload_status === "uploaded"
+                          ? { bg: "#d1fae5", color: "#059669" }
+                          : c.upload_status === "pending"
+                            ? { bg: "#fef3c7", color: "#d97706" }
+                            : { bg: "#fee2e2", color: "#dc2626" };
+                      return (
+                        <tr key={c.id} className="tbl-row">
+                          <td style={{ padding: "11px 14px", fontSize: 12, fontWeight: 600, color: "#1e293b" }}>#{c.user_id}</td>
+                          <td style={{ padding: "11px 14px", fontSize: 12, fontWeight: 600, color: "#4f46e5", textTransform: "capitalize" }}>{c.plan_id}</td>
+                          <td style={{ padding: "11px 14px", fontSize: 12, fontWeight: 700, color: "#1e293b" }}>{inr(c.conversion_value)}</td>
+                          <td style={{ padding: "11px 14px", fontSize: 12, fontFamily: "monospace", color: "#475569", whiteSpace: "nowrap" }}>{c.conversion_time}</td>
+                          <td style={{ padding: "11px 14px", fontSize: 11, fontFamily: "monospace", color: "#64748b", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={clickId}>
+                            {clickId}
+                          </td>
+                          <td style={{ padding: "11px 14px", fontSize: 11, fontFamily: "monospace", color: "#64748b" }}>{c.order_id}</td>
+                          <td style={{ padding: "11px 14px" }}>
+                            <span style={{ fontSize: 11, fontWeight: 700, background: badgeStyle.bg, color: badgeStyle.color, padding: "2px 10px", borderRadius: 12 }}>
+                              {c.upload_status}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {googleAdsConvs.length === 0 && (
+                      <tr>
+                        <td colSpan={7} style={{ padding: 40, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
+                          No Google Ads Plan purchase conversions found for this filter yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

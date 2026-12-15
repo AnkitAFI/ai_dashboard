@@ -1,6 +1,26 @@
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
-from typing import Optional, List
+from typing import Optional, List, Dict
 from datetime import datetime
+
+
+class AttributionData(BaseModel):
+    channel: Optional[str] = None
+    sub_channel: Optional[str] = None
+    utm_source: Optional[str] = None
+    utm_medium: Optional[str] = None
+    utm_campaign: Optional[str] = None
+    utm_content: Optional[str] = None
+    utm_term: Optional[str] = None
+    gclid: Optional[str] = None
+    gbraid: Optional[str] = None
+    wbraid: Optional[str] = None
+    gclid_captured_at: Optional[str] = None
+    fbclid: Optional[str] = None
+    referrer_url: Optional[str] = None
+    landing_page: Optional[str] = None
+    first_touch_at: Optional[str] = None
+    raw_params: Optional[Dict[str, str]] = None
+
 
 class UserCreate(BaseModel):
     first_name: str = Field(..., example="John")
@@ -11,6 +31,7 @@ class UserCreate(BaseModel):
     location: Optional[str] = Field(None, example="mumbai")
     mobile_number: str
     business_interests: Optional[List[str]] = Field(default=[])
+    attribution: Optional[AttributionData] = None
 
 class UserProfileUpdate(BaseModel):
     business_name: Optional[str] = None

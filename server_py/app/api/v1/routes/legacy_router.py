@@ -6495,6 +6495,7 @@ class UserLogin(BaseModel):
     email: EmailStr
     password: str
     remember_me: bool = False
+    attribution: Optional[schemas.AttributionData] = None
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
@@ -6948,6 +6949,11 @@ def login_user(login_data: UserLogin, response: Response, request: Request, db: 
         )
         db.add(audit_log)
         db.commit()
+
+        from app.services.attribution_service import refresh_click_id_for_free_user
+        refresh_click_id_for_free_user(
+            db, user, request, getattr(login_data, "attribution", None)
+        )
         
         response_data = {
             "success": True,
@@ -6989,6 +6995,7 @@ def login_user(login_data: UserLogin, response: Response, request: Request, db: 
 def signup_user(
     user_data: schemas.UserCreate, 
     response: Response, 
+    raw_request: Request,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
@@ -7044,6 +7051,11 @@ def signup_user(
         
         otp = generate_otp()
         print(f"OTP for {user_data.email}: {otp}")
+
+        from app.services.attribution_service import extract_attribution_from_request
+        attribution_data = extract_attribution_from_request(
+            raw_request, getattr(user_data, "attribution", None)
+        )
         
         # Store OTP and user data in Redis synchronously (<1ms)
         user_data_dict = {
@@ -7058,7 +7070,8 @@ def signup_user(
             "subscription_tier": 'free',
             "ai_chat_used": 0,
             "ai_chat_month": current_month,
-            "is_verified": False
+            "is_verified": False,
+            "attribution": attribution_data,
         }
         
         store_abandoned_signup(user_data.email, {
@@ -7212,6 +7225,15 @@ def verify_email(request: VerifyOTPRequest, response: Response, raw_request: Req
             )
             db.add(audit_log)
             db.commit()
+
+            # Save marketing & Google Ads click attribution (non-blocking)
+            from app.services.attribution_service import save_user_attribution
+            save_user_attribution(
+                db,
+                user.id,
+                stored_user_data.get("attribution"),
+                signup_method="email",
+            )
         
         # Clear OTP from Redis
         delete_otp(request.email)

@@ -260,7 +260,8 @@ class AIQuery(BaseModel):
     question: str
 
 from pydantic import BaseModel, EmailStr, Field
-from typing import List, Optional
+from typing import List, Optional, Dict
+from app.schemas.user_schema import AttributionData
 
 class UserCreate(BaseModel):
     first_name: str = Field(..., example="John")
@@ -270,4 +271,5 @@ class UserCreate(BaseModel):
     business_name: Optional[str] = Field(None, example="My Business")
     location: Optional[str] = Field(None, example="mumbai")
     business_interests: Optional[List[str]] = Field(default=[], example=["electronics", "books"])
-    mobile_number: str 
+    mobile_number: str
+    attribution: Optional[AttributionData] = None
