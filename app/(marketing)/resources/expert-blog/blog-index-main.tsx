@@ -59,6 +59,20 @@ type Article = {
 // Sample articles data
 const articles: Article[] = [
   {
+    id: "43",
+    title: "How to List a New Product on Amazon India?",
+    excerpt:
+      "List a new product on Amazon India in five steps. Find or create the page, add your product ID, images and price, and learn when you need a GTIN exemption.",
+    category: "Seller Guide",
+    readTime: "7 min read",
+    image:
+      "/images/blogs/43-how-to-list-a-new-product-on-amazon-india/43_blog_image_1.webp",
+    featuredImage:
+      "/images/blogs/43-how-to-list-a-new-product-on-amazon-india/43_blog_cover_image.webp",
+    route: "/resources/expert-blog/how-to-list-a-new-product-on-amazon-india",
+    popular: true,
+  },
+  {
     id: "42",
     title: "What Is an Amazon Seller ID, and Where Do You Find It?",
     excerpt:
