@@ -813,7 +813,8 @@ export default function Subscription() {
           plan={paymentPlan}
           userId={user.id}
           userEmail={user.email}
-          userName={user.firstName ? `${user.firstName} ${user.lastName ?? ""}`.trim() : ""}
+          userName={user.name?.trim() || (user.firstName ? `${user.firstName} ${user.lastName ?? ""}`.trim() : "")}
+          userMobile={user.mobileNumber}
           onPaymentSuccess={handlePaymentSuccess}
         />
       )}
