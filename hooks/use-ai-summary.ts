@@ -36,6 +36,7 @@ export function useAISummary(
       return;
     }
 
+    const controller = new AbortController();
     const fetchSummary = async () => {
       setLoading(true);
 
@@ -55,6 +56,7 @@ export function useAISummary(
 
         const res = await fetch(`${API_BASE_URL}/ai/analyze-chart`, {
           method: "POST",
+          signal: controller.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -64,6 +66,7 @@ export function useAISummary(
         }
 
         const json = await res.json();
+        if (controller.signal.aborted) return;
 
         if (json.answer) {
           setSummary(json.answer);
@@ -71,16 +74,20 @@ export function useAISummary(
           setSummary("No insights available.");
         }
       } catch (err: any) {
+        if (controller.signal.aborted) return;
         console.error("❌ AI summary error:", err);
         setSummary("Unable to generate summary.");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     // Small delay to batch requests
     const timer = setTimeout(fetchSummary, 100);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [
     question,
     source,
