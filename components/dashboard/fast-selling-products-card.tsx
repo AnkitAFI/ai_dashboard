@@ -8,6 +8,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AMAZON_BAGS, filterAmazonBags } from "@/lib/amazon-bags";
 import { API_BASE_URL } from "@/lib/config";
 import { useFilters } from "@/components/dashboard/filters-context";
 import { useSubscriptionLimits } from "@/hooks/use-subscription-limits";
@@ -69,6 +70,7 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
   };
 
   useEffect(() => {
+    let ignore = false;
     const fetchFastProducts = async () => {
       setIsLoading(true);
       try {
@@ -83,10 +85,12 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
 
         const res = await fetch(url);
         const json = await res.json();
+        if (ignore) return;
         const data = json.data || json;
 
         if (Array.isArray(data) && data.length > 0) {
-          const sorted = [...data].sort((a: any, b: any) => {
+          const visible = filterAmazonBags(data, filters.category, isFlipkart);
+          const sorted = [...visible].sort((a: any, b: any) => {
             const rawSalesA = parseSalesVolume(a.sales_volume, a.avg_sales_volume ?? a.estimated_sales);
             const salesA = isFlipkart ? Math.round(rawSalesA / 125) : rawSalesA;
 
@@ -129,13 +133,15 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
           setProducts([]);
         }
       } catch (err) {
+        if (!ignore) setProducts([]);
         console.error("Error fetching fast selling products:", err);
       } finally {
-        setIsLoading(false);
+        if (!ignore) setIsLoading(false);
       }
     };
 
     fetchFastProducts();
+    return () => { ignore = true; };
   }, [selectedSource, filters.table, filters.category]);
 
   const handleProductClick = (prod: FastProduct, idx: number) => {
@@ -176,7 +182,15 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
           </div>
 
           <Link
-            href={`/sales?source=${isFlipkart ? "flipkart" : "amazon"}`}
+            href={{
+              pathname: "/sales",
+              query: {
+                source: isFlipkart ? "flipkart" : "amazon",
+                ...(!isFlipkart && !isFreeTier && filters.category === AMAZON_BAGS
+                  ? { category: AMAZON_BAGS }
+                  : {}),
+              },
+            }}
             className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 transition-colors shrink-0 group"
           >
             <span>View All</span>

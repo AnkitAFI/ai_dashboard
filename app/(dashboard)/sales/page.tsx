@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, Suspense } from "react";
 import axios from "axios";
+import { AMAZON_BAGS, filterAmazonBags } from "@/lib/amazon-bags";
 import { API_BASE_URL } from "@/lib/config";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -74,11 +75,16 @@ function SalesContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>("All Categories");
+
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<TrendingProduct | null>(null);
   const { currentTier } = useSubscriptionLimits();
   const isFreeTier = currentTier === "free";
+  const initialCategory =
+    source === "amazon" && !isFreeTier && searchParams?.get("category") === AMAZON_BAGS
+      ? AMAZON_BAGS
+      : "All Categories";
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeTriggerReason, setUpgradeTriggerReason] = useState<string>("");
 
@@ -211,7 +217,7 @@ function SalesContent() {
   // Fetch categories & reset selection when source changes
   useEffect(() => {
     let ignore = false;
-    setSelectedCategory("All Categories");
+    setSelectedCategory(initialCategory);
     setCurrentPage(1);
     setCategoriesLoading(true);
 
@@ -241,7 +247,7 @@ function SalesContent() {
     return () => {
       ignore = true;
     };
-  }, [source]);
+  }, [source, initialCategory]);
 
   // Re-fetch products when source or selected category changes
   useEffect(() => {
@@ -263,7 +269,7 @@ function SalesContent() {
       .then((res) => {
         if (!ignore) {
           const data = res.data.data || res.data;
-          setProducts(Array.isArray(data) ? data : []);
+          setProducts(filterAmazonBags(Array.isArray(data) ? data : [], selectedCategory, source === "flipkart"));
         }
       })
       .catch(() => {

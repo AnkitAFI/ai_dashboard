@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { TrendingUp, Lock, Sparkles, Crown, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { filterAmazonBags } from "@/lib/amazon-bags";
 import { API_BASE_URL } from "@/lib/config";
 import { useFilters } from "@/components/dashboard/filters-context";
 import { useAISummary } from "@/hooks/use-ai-summary";
@@ -250,6 +251,7 @@ export default function ProductRankings({
   };
 
   useEffect(() => {
+    let ignore = false;
     const fetchTrendingProducts = async () => {
       setIsLoading(true);
       try {
@@ -273,6 +275,7 @@ export default function ProductRankings({
             amazonRes.json(),
           ]);
 
+          if (ignore) return;
           const rawFlipkart = Array.isArray(flipkartJson.data || flipkartJson) ? (flipkartJson.data || flipkartJson) : [];
           const rawAmazon = Array.isArray(amazonJson.data || amazonJson) ? (amazonJson.data || amazonJson) : [];
 
@@ -282,7 +285,8 @@ export default function ProductRankings({
             return sB - sA;
           });
 
-          const sortedAmazon = [...rawAmazon].sort((a: any, b: any) => {
+          const visibleAmazon = filterAmazonBags(rawAmazon, filters.category, false);
+          const sortedAmazon = [...visibleAmazon].sort((a: any, b: any) => {
             const sA = parseSalesVolume(a.sales_volume, a.avg_sales_volume ?? a.estimated_sales);
             const sB = parseSalesVolume(b.sales_volume, b.avg_sales_volume ?? b.estimated_sales);
             return sB - sA;
@@ -322,8 +326,10 @@ export default function ProductRankings({
             `${BASE_URL}/rapidapi/top-sales?limit=500${queryParams ? '&' + queryParams : ''}`,
           );
           const json = await res.json();
+          if (ignore) return;
           const rawAmazon = Array.isArray(json.data || json) ? (json.data || json) : [];
-          const sortedAmazon = [...rawAmazon].sort((a: any, b: any) => {
+          const visibleAmazon = filterAmazonBags(rawAmazon, filters.category, false);
+          const sortedAmazon = [...visibleAmazon].sort((a: any, b: any) => {
             const sA = parseSalesVolume(a.sales_volume, a.avg_sales_volume ?? a.estimated_sales);
             const sB = parseSalesVolume(b.sales_volume, b.avg_sales_volume ?? b.estimated_sales);
             return sB - sA;
@@ -350,6 +356,7 @@ export default function ProductRankings({
             `${BASE_URL}/top?table=rapidapi_flipkart_products&n=500${queryParams ? '&' + queryParams : ''}`,
           );
           const json = await res.json();
+          if (ignore) return;
           const rawFlipkart = Array.isArray(json.data || json) ? (json.data || json) : [];
           const sortedFlipkart = [...rawFlipkart].sort((a: any, b: any) => {
             const sA = Math.round(parseSalesVolume(a.sales_volume, a.avg_sales_volume ?? a.estimated_sales) / 125);
@@ -374,15 +381,17 @@ export default function ProductRankings({
           })));
         }
       } catch (error) {
+        if (ignore) return;
         console.error("Error fetching trending products:", error);
         setFlipkartProducts([]);
         setAmazonProducts([]);
       } finally {
-        setIsLoading(false);
+        if (!ignore) setIsLoading(false);
       }
     };
 
     fetchTrendingProducts();
+    return () => { ignore = true; };
   }, [selectedSource, filters]);
 
   const table = filters.table || selectedSource;
@@ -412,7 +421,7 @@ export default function ProductRankings({
   const { summary, loading: summaryLoading } = useAISummary(
     hasAISummaries ? question : "",
     sourceTable,
-    allProducts,
+    isLoading || !hasAISummaries ? [] : allProducts,
     allProducts.length,
     filters,
   );
@@ -436,7 +445,7 @@ export default function ProductRankings({
         <CardContent className="p-0">
           {/* AI Summary Section with Subscription Gate */}
           {hasAISummaries ? (
-            summaryLoading ? (
+            isLoading || summaryLoading ? (
               <div className="mb-3 text-sm text-muted-foreground italic flex items-center gap-2">
                 <Sparkles className="w-4 h-4 animate-pulse text-purple-500" />
                 {t("charts.generating", "Generating Smart summary...")}
