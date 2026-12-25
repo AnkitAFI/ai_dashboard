@@ -1,5 +1,6 @@
 "use client";
 
+import { keywordResearchLimits } from "@/lib/keyword-research-limits";
 import React, { useState, useEffect } from "react";
 import { sanitizeApiError } from "@/lib/sanitize-error";
 import { API_BASE_URL } from "@/lib/config";
@@ -111,7 +112,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       "Product Ideas - 5 uses/month",
       "Best Price Finder - Calculator tab + Cost Waterfall",
       "Price Comparison Tracker - 2 Products/month (up to 10 competitors) + Price Drop Alerts",
-      "Keyword Research - 1 use/month",
+      `Keyword Research - ${keywordResearchLimits.starter} uses/month`,
       "AI Advisor - 5 uses/month",
       "Amazon Seller Integration",
       "Amazon Ads Integration",
@@ -142,7 +143,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       "Product Ideas - 20 uses/month",
       "Best Price Finder - Calculator tab + Cost Waterfall",
       "Price Comparison Tracker - 5 Products/month (up to 25 competitors) + Price Drop Alerts",
-      "Keyword Research - 2 uses/month",
+      `Keyword Research - ${keywordResearchLimits.basic} uses/month`,
       "AI Advisor - 20 uses/month",
       "Amazon Seller Integration",
       "Amazon Ads Integration",
@@ -173,7 +174,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       "Top Competitors Score - Unlimited uses/month",
       "Product Ideas - Unlimited uses/month",
       "Best Price Finder - Calculator tab + Cost Waterfall + Scenarios + AI",
-      "Keyword Research - 20 uses/month",
+      `Keyword Research - ${keywordResearchLimits.premium} uses/month`,
       "AI Advisor - Unlimited uses/month",
       "Amazon Seller Integration",
       "Amazon Ads Integration",
@@ -195,6 +196,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     icon: <Building2 className="h-6 w-6 text-indigo-600" />,
     features: [
       "All Premium features",
+      `Keyword Research - ${keywordResearchLimits.enterprise} uses/month`,
       "White-label options",
       "Premium support",
       "Custom integrations",
