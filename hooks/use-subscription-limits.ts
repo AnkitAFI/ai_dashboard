@@ -1,3 +1,4 @@
+import { keywordResearchLimits } from "@/lib/keyword-research-limits";
 import { useMemo } from 'react';
 import { useAuth } from '@/lib/auth-context';
 
@@ -47,7 +48,7 @@ const TIER_LIMITS: Record<string, SubscriptionLimits> = {
     maxNotifications: 5,
     maxFullAnalysesPerMonth: 1, // ✅ 1 product analysis per month
     maxAIChatMessagesPerMonth: 0, // 0 AI chat messages for free tier (must pay)
-    maxKeywordIntelligenceSearchesPerMonth: 0, // ✅ Fully locked for free tier
+    maxKeywordIntelligenceSearchesPerMonth: keywordResearchLimits.free,
   },
   starter: {
     productTrackingLimit: 250,
@@ -69,7 +70,7 @@ const TIER_LIMITS: Record<string, SubscriptionLimits> = {
     maxNotifications: 10,
     maxFullAnalysesPerMonth: 5, // ✅ 5 product analyses per month
     maxAIChatMessagesPerMonth: 5, // ✅ 5 AI advisor messages per month
-    maxKeywordIntelligenceSearchesPerMonth: 1, // ✅ 1 keyword intelligence search per month
+    maxKeywordIntelligenceSearchesPerMonth: keywordResearchLimits.starter,
   },
   basic: {
     productTrackingLimit: 1000,
@@ -91,7 +92,7 @@ const TIER_LIMITS: Record<string, SubscriptionLimits> = {
     maxNotifications: 15,
     maxFullAnalysesPerMonth: 20, // ✅ 20 product analyses per month
     maxAIChatMessagesPerMonth: 20, // 20 AI chat messages per month
-    maxKeywordIntelligenceSearchesPerMonth: 2, // ✅ 2 keyword intelligence searches per month for basic
+    maxKeywordIntelligenceSearchesPerMonth: keywordResearchLimits.basic,
   },
   premium: {
     productTrackingLimit: UNLIMITED,
@@ -113,7 +114,7 @@ const TIER_LIMITS: Record<string, SubscriptionLimits> = {
     maxNotifications: UNLIMITED,
     maxFullAnalysesPerMonth: UNLIMITED, // ✅ Unlimited product analyses
     maxAIChatMessagesPerMonth: UNLIMITED, // Unlimited AI chat messages
-    maxKeywordIntelligenceSearchesPerMonth: 20, // ✅ 20 keyword intelligence searches per month for premium
+    maxKeywordIntelligenceSearchesPerMonth: keywordResearchLimits.premium,
   },
   trial: {
     productTrackingLimit: UNLIMITED,
@@ -135,7 +136,7 @@ const TIER_LIMITS: Record<string, SubscriptionLimits> = {
     maxNotifications: UNLIMITED,
     maxFullAnalysesPerMonth: UNLIMITED, 
     maxAIChatMessagesPerMonth: 3, 
-    maxKeywordIntelligenceSearchesPerMonth: 3, 
+    maxKeywordIntelligenceSearchesPerMonth: keywordResearchLimits.trial,
   },
   enterprise: {
     productTrackingLimit: UNLIMITED,
@@ -157,7 +158,7 @@ const TIER_LIMITS: Record<string, SubscriptionLimits> = {
     maxNotifications: UNLIMITED,
     maxFullAnalysesPerMonth: UNLIMITED, // ✅ Unlimited product analyses
     maxAIChatMessagesPerMonth: UNLIMITED, // Unlimited AI chat messages
-    maxKeywordIntelligenceSearchesPerMonth: 50, // ✅ 50 keyword intelligence searches per month for enterprise
+    maxKeywordIntelligenceSearchesPerMonth: keywordResearchLimits.enterprise,
   },
 };
 
