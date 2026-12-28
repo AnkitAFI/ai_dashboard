@@ -77,8 +77,8 @@ const FEATURE_CATALOG: FeatureInfo[] = [
   },
   {
     id: "top-selling",
-    title: "Best Sellers",
-    description: "See the absolute best-performing products in real time. Track sales velocity, estimated monthly revenue, and rank improvements.",
+    title: "What Shoppers Buy",
+    description: "Compare estimated purchases, prices and customer ratings across tracked products.",
     icon: TrendingUp,
     mode: "explorer",
     category: "DISCOVER",
@@ -389,16 +389,16 @@ const EXPLORER_TOUR_STEPS: TourStep[] = [
     videoPath: ""
   },
   {
-    title: "Best Sellers Niches",
-    description: "See the absolute best-performing products in real time. Track sales velocity, estimated monthly revenue, and rank improvements inside specific category paths.",
-    badge: "Top Sellers",
+    title: "What Shoppers Buy",
+    description: "Compare estimated purchases, prices and customer ratings across tracked products.",
+    badge: "Purchase Estimates",
     selector: 'a[href="/sales"]',
-    actionInstruction: "Click 'Top Selling Products' under DISCOVER in the sidebar now!",
+    actionInstruction: "Click 'What Shoppers Buy' under Explore the Market in the sidebar now!",
     expectedMode: "explorer",
     triggerType: "route",
     triggerValue: "/sales",
     placement: "right",
-    successMessage: "Top Selling Products loaded successfully!",
+    successMessage: "What Shoppers Buy loaded successfully!",
     videoPath: ""
   },
   {

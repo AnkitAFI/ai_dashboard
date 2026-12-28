@@ -625,7 +625,12 @@ def create_subscription(
                 "plan_id": data.plan_id,
                 "user_id": str(current_user.id),
                 "gst_number": data.billing.gst_number or "",
-                "promo_code_id": str(promo_code_id) if promo_code_id else ""
+                "promo_code_id": str(promo_code_id) if promo_code_id else "",
+                "billing_full_name": (data.billing.full_name or "").strip()[:250],
+                "billing_email": (data.billing.email or "").strip()[:250],
+                "billing_mobile": (data.billing.mobile or "").strip()[:250],
+                "billing_company": (data.billing.company_name or "").strip()[:250],
+                "billing_address": (data.billing.billing_address or "").strip()[:250],
             }
         }
         
@@ -860,7 +865,7 @@ def verify_subscription(
         # Create Invoice for Order History
         amount_inr = pay_entity.get("amount", 0) // 100
         notes = sub_entity.get("notes", {})
-        gst_number = notes.get("gst_number")
+        gst_number = (notes.get("gst_number") or "").strip() or None
         
         if gst_number:
             base = round(amount_inr / 1.18)
@@ -873,9 +878,15 @@ def verify_subscription(
         promo_code_id = int(promo_code_id_str) if promo_code_id_str else None
 
         # Billing details for invoice
-        cust_name = f"{getattr(current_user, 'first_name', '') or ''} {getattr(current_user, 'last_name', '') or ''}".strip() or None
-        cust_email = getattr(current_user, "email", None) or pay_entity.get("email")
-        cust_mobile = pay_entity.get("contact") or getattr(current_user, "mobile_number", None)
+        cust_name = (
+            (notes.get("billing_full_name") or "").strip()
+            or f"{getattr(current_user, 'first_name', '') or ''} {getattr(current_user, 'last_name', '') or ''}".strip()
+            or None
+        )
+        cust_email = (notes.get("billing_email") or "").strip() or getattr(current_user, "email", None) or pay_entity.get("email")
+        cust_mobile = (notes.get("billing_mobile") or "").strip() or pay_entity.get("contact") or getattr(current_user, "mobile_number", None)
+        cust_company = (notes.get("billing_company") or "").strip() or None
+        cust_address = (notes.get("billing_address") or "").strip() or getattr(current_user, "location", None)
 
         db_order = PaymentOrder(
             user_id           = current_user.id,
@@ -896,6 +907,8 @@ def verify_subscription(
             billing_full_name = cust_name,
             billing_email     = cust_email,
             billing_mobile    = cust_mobile,
+            billing_company   = cust_company,
+            billing_address   = cust_address,
         )
         db.add(db_order)
         db.flush()
@@ -1341,7 +1354,7 @@ async def razorpay_webhook(
         notes = sub_entity.get("notes", {})
         user_id_str = notes.get("user_id")
         plan_id = notes.get("plan_id", "free")
-        gst_number = notes.get("gst_number")
+        gst_number = (notes.get("gst_number") or "").strip() or None
         
         if not user_id_str:
             return {"status": "missing_user_id"}
@@ -1398,6 +1411,16 @@ async def razorpay_webhook(
             base = amount_inr
             gst = 0
 
+        cust_name = (
+            (notes.get("billing_full_name") or "").strip()
+            or f"{getattr(user, 'first_name', '') or ''} {getattr(user, 'last_name', '') or ''}".strip()
+            or None
+        )
+        cust_email = (notes.get("billing_email") or "").strip() or pay_entity.get("email") or getattr(user, "email", None)
+        cust_mobile = (notes.get("billing_mobile") or "").strip() or pay_entity.get("contact") or getattr(user, "mobile_number", None)
+        cust_company = (notes.get("billing_company") or "").strip() or None
+        cust_address = (notes.get("billing_address") or "").strip() or getattr(user, "location", None)
+
         new_order = PaymentOrder(
             user_id           = user_id,
             plan_id           = plan_id,
@@ -1413,6 +1436,11 @@ async def razorpay_webhook(
             paid_at           = get_ist_now(),
             expires_at        = expiry,
             razorpay_signature = f"webhook:{x_razorpay_signature}",
+            billing_full_name = cust_name,
+            billing_email     = cust_email,
+            billing_mobile    = cust_mobile,
+            billing_company   = cust_company,
+            billing_address   = cust_address,
         )
         db.add(new_order)
         db.flush()
@@ -1436,8 +1464,8 @@ async def razorpay_webhook(
         
         # Email receipt
         _email_payment_confirmed(
-            email=getattr(user, "email", "noreply@insydz.com"),
-            name=getattr(user, "first_name", "") or "",
+            email=cust_email or getattr(user, "email", "noreply@insydz.com"),
+            name=cust_name or getattr(user, "first_name", "") or "",
             plan_name=PLAN_LABELS.get(plan_id, plan_id.capitalize()),
             amount=amount_inr,
             base_amount=base,

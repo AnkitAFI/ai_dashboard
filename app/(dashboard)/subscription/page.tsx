@@ -73,7 +73,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     features: [
       "Basic Explorer Dashboard for Flipkart and Amazon",
       "Explore Categories - Preview 4 products per category",
-      "Best Sellers - Preview 5 products (sales blurred)",
+      "What Shoppers Buy - Free preview",
       "Niche Finder - 3 uses/month + limited data",
       "Top Competitors Score - 1 use/month",
       "Product Ideas - 1 use/month",
@@ -83,7 +83,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       "View Campaigns, Orders and Revenue",
     ],
     limitations: [
-      "Full Top 500 Best Sellers & Search",
+      "What Shoppers Buy - Full list and search",
       "Complete Category Catalog & Search",
       "Keyword Research",
       "AI Advisor",
@@ -106,7 +106,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     features: [
       "Basic Explorer Dashboard for Flipkart and Amazon",
       "Explore Categories - Complete catalog & search across all pages",
-      "Best Sellers - Full Top 500 with sales, search & Rank #1",
+      "What Shoppers Buy - Purchase estimates, search and sorting",
       "Niche Finder - 5 uses/month + full data",
       "Top Competitors Score - 5 uses/month",
       "Product Ideas - 5 uses/month",
@@ -137,7 +137,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     features: [
       "Basic Explorer Dashboard for Flipkart and Amazon",
       "Explore Categories - Complete catalog & search across all pages",
-      "Best Sellers - Full Top 500 with sales, search & Rank #1",
+      "What Shoppers Buy - Purchase estimates, search and sorting",
       "Niche Finder - 20 uses/month + full data",
       "Top Competitors Score - 10 uses/month",
       "Product Ideas - 20 uses/month",
@@ -169,7 +169,7 @@ const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     features: [
       "Basic Explorer Dashboard for Flipkart and Amazon",
       "Explore Categories - Complete catalog & search across all pages",
-      "Best Sellers - Full Top 500 with sales, search & Rank #1",
+      "What Shoppers Buy - Purchase estimates, search and sorting",
       "Niche Finder - Unlimited uses/month + full data",
       "Top Competitors Score - Unlimited uses/month",
       "Product Ideas - Unlimited uses/month",

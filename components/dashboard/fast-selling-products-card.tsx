@@ -119,7 +119,7 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
               product_photo: p.image || p.product_photo || "",
               category_name: p.category || p.category_name || "General",
               category: p.category || p.category_name || "General",
-              daily_sales: salesNum,
+              purchaseEstimate: (!isFlipkart && typeof p.sales_volume === "string" && p.sales_volume.match(/^[\d,.]+[KMB]?\+/i)?.[0]) || formatSalesDisplay(salesNum),
               price,
               reviews: p.reviews ?? p.total_reviews ?? p.total_ratings ?? p.product_num_ratings ?? 0,
               rating: p.rating ?? p.avg_rating ?? p.product_star_rating_numeric ?? p.product_star_rating ?? 0,
@@ -147,7 +147,7 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
   const handleProductClick = (prod: FastProduct, idx: number) => {
     if (isFreeTier && idx === 0) {
       triggerUpgrade(
-        `Reveal Rank #1: See the exact title, ${isFlipkart ? "PID" : "ASIN"}, and sales volume upon upgrading.`
+        `Upgrade to see the product title, ${isFlipkart ? "PID" : "ASIN"} and purchase estimate.`
       );
       return;
     }
@@ -169,7 +169,7 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
           <div className="min-w-0 flex-1">
             <CardTitle className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-200 tracking-tight flex items-center gap-2 truncate">
               <span className="w-2 h-2 rounded-full bg-orange-500 inline-block animate-pulse shrink-0" />
-              <span className="truncate">What products are selling fastest?</span>
+              <span className="truncate">What Shoppers Buy</span>
               {isFreeTier && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 shrink-0">
                   <Lock className="w-2.5 h-2.5" /> Free Preview
@@ -177,7 +177,7 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
               )}
             </CardTitle>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-tight truncate">
-              Top selling products on {isFlipkart ? "Flipkart" : "Amazon"}
+              Purchase estimates for {isFlipkart ? "Flipkart" : "Amazon"}
             </p>
           </div>
 
@@ -209,12 +209,11 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
             <table className="w-full text-left border-collapse min-w-[620px]">
               <thead>
                 <tr className="h-[38px] border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider bg-slate-50/80 dark:bg-slate-900/80">
-                  <th className="py-2 px-3 pl-4 sm:pl-5 w-10 align-middle">#</th>
                   <th className="py-2 px-3 sm:px-4 align-middle min-w-[200px]">Product</th>
                   <th className="py-2 px-3 sm:px-4 align-middle">Category</th>
-                  <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">Sales</th>
+                  <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">{isFlipkart ? "Est. Purchases" : "Est. Monthly Purchases"}</th>
                   <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">Price</th>
-                  <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">Reviews</th>
+                  <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">{isFlipkart ? "Reviews" : "Ratings Count"}</th>
                   <th className="py-2 px-3 pr-4 sm:pr-5 text-right align-middle whitespace-nowrap">Rating</th>
                 </tr>
               </thead>
@@ -227,7 +226,6 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
                   const price = prod.price || 0;
                   const reviews = prod.reviews || 0;
                   const rating = prod.rating || 0;
-                  const salesNum = prod.daily_sales || 0;
 
                   return (
                     <tr
@@ -238,7 +236,6 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
                         isMysteryRow && "bg-amber-500/[0.03] dark:bg-amber-500/[0.04] border-l-2 border-l-amber-500"
                       )}
                     >
-                      <td className="py-0 px-3 pl-4 sm:pl-5 font-bold text-slate-400 text-xs align-middle">{idx + 1}</td>
                       <td className="py-0 px-3 sm:px-4 min-w-[200px] max-w-[260px] align-middle">
                         {isMysteryRow ? (
                           <div className="flex items-center gap-2 min-w-0">
@@ -248,7 +245,7 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
                             <div className="flex flex-col min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <span className="font-semibold text-slate-800 dark:text-slate-200 truncate text-xs group-hover:text-amber-600 transition-colors">
-                                  #1 Selling Product ({isFlipkart ? "Flipkart" : "Amazon"})
+                                  Product details
                                 </span>
                                 <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 shrink-0">
                                   <Lock className="w-2.5 h-2.5" /> Locked
@@ -279,11 +276,11 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
                       </td>
                       <td className="py-0 px-3 sm:px-4 text-right font-extrabold text-blue-600 dark:text-blue-400 align-middle whitespace-nowrap">
                         {isFreeTier ? (
-                          <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to reveal sales count">
-                            {formatSalesDisplay(salesNum)}
+                          <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to see estimated purchases">
+                            {prod.purchaseEstimate}
                           </span>
                         ) : (
-                          formatSalesDisplay(salesNum)
+                          prod.purchaseEstimate
                         )}
                       </td>
                       <td className="py-0 px-3 sm:px-4 text-right font-bold text-slate-800 dark:text-slate-200 align-middle whitespace-nowrap">
@@ -322,19 +319,20 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
               <Crown className="w-6 h-6" />
             </div>
             <DialogTitle className="text-lg font-bold text-center tracking-tight">
-              Unlock Top 500 Products
+              Look Beyond Best Sellers
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 text-center max-w-xs mx-auto leading-relaxed">
-              {upgradeTriggerReason || "Access all 500 top-selling products, exact sales volumes, and sorting."}
+              Discover products you might otherwise miss. Unlock purchase estimates, product search and sorting to build your shortlist.
+              {upgradeTriggerReason && <span className="mt-1 block">{upgradeTriggerReason}</span>}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2.5 my-3">
             {[
-              "Complete Top 500 product list across all 50 pages",
-              "Exact sales volume unblurred for every product",
-              "Reveal Rank #1 product title, " + (isFlipkart ? "PID" : "ASIN") + ", and store link",
-              "Sort by Reviews, Price, and Rating plus search"
+              "Browse up to 500 products",
+              "Compare estimated purchases",
+              "See each product title, " + (isFlipkart ? "PID" : "ASIN") + ", and store link",
+              "Search products and sort by price or rating"
             ].map((benefit, idx) => (
               <div
                 key={idx}
@@ -355,7 +353,7 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
               className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold py-2.5 rounded-xl shadow-md text-xs sm:text-sm active:scale-95 transition-all"
             >
               <Crown className="w-4 h-4 mr-2" />
-              View Plans & Upgrade
+              Unlock Product Insights
             </Button>
             <Button
               variant="ghost"

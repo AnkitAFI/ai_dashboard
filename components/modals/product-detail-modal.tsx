@@ -15,7 +15,7 @@ export interface FastProduct {
   image?: string;
   category_name?: string;
   category?: string;
-  daily_sales?: number;
+  purchaseEstimate?: string;
   price?: number;
   reviews?: number;
   rating?: number;
@@ -46,7 +46,6 @@ export default function ProductDetailModal({
   const price = product.price || 499;
   const rating = product.rating || 4.2;
   const reviews = product.reviews || 0;
-  const dailySales = product.daily_sales || 1200;
   const source = product.source || "amazon";
 
   const formatNum = (num: number) => {
@@ -99,16 +98,15 @@ export default function ProductDetailModal({
         <div className="p-5 space-y-4">
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800 text-center">
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Est. Daily Sales</p>
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{source === "amazon" ? "Est. Monthly Purchases" : "Est. Purchases"}</p>
               <p className="text-base font-extrabold text-blue-600 dark:text-blue-400 mt-0.5">
                 {isFreeTier ? (
-                  <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to reveal sales count">
-                    {formatNum(dailySales)}
+                  <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to see estimated purchases">
+                    {product.purchaseEstimate}
                   </span>
                 ) : (
-                  formatNum(dailySales)
-                )}{" "}
-                <span className="text-[10px] font-normal text-slate-500">units/day</span>
+                  product.purchaseEstimate
+                )}
               </p>
             </div>
 
@@ -120,7 +118,7 @@ export default function ProductDetailModal({
             </div>
 
             <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800 text-center">
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Rating & Reviews</p>
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{source === "amazon" ? "Rating & Count" : "Rating & Reviews"}</p>
               <p className="text-base font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 flex items-center justify-center gap-1">
                 {rating} <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                 <span className="text-[10px] text-slate-500 font-medium">({formatNum(reviews)})</span>
@@ -131,10 +129,10 @@ export default function ProductDetailModal({
           {/* Key Insights Summary Box */}
           <div className="p-3.5 rounded-xl bg-sky-50/70 dark:bg-slate-800/70 border border-sky-200/60 dark:border-slate-700/60 space-y-1.5">
             <h4 className="text-xs font-bold text-sky-900 dark:text-sky-300 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-sky-600" /> Market Intelligence Insight
+              <ShieldCheck className="w-4 h-4 text-sky-600" /> About these estimates
             </h4>
             <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-              This SKU exhibits high sales velocity ({isFreeTier ? "•••••" : formatNum(dailySales)} units/day). Margin headroom is strong at the current ₹{price.toLocaleString()} price point.
+              INSYDZ estimates purchases using tracked marketplace listings. Compare similar products by price and customer rating.
             </p>
           </div>
 

@@ -165,6 +165,7 @@ interface TrackedProduct {
 }
 
 interface KeywordExplorerProps {
+  usage: ReturnType<typeof useKIUsage>;
   showToast: (title: string, description: string, variant?: "success" | "error") => void;
   trackedProducts: TrackedProduct[];
   onKeywordAdded: () => void;
@@ -622,6 +623,7 @@ function QuickTrackModal({
 // ── KeywordExplorer Panel ─────────────────────────────────────────────────────
 
 function KeywordExplorerPanel({
+  usage,
   showToast,
   trackedProducts,
   onKeywordAdded,
@@ -634,7 +636,7 @@ function KeywordExplorerPanel({
   useEffect(() => { setMounted(true); }, []);
 
   // ── Server-side usage tracking ───────────────────────────────────────
-  const { isLocked, isAtLimit, remaining: remainingSearches, limit: searchLimit, incrementUsage } = useKIUsage();
+  const { isLocked, isAtLimit, limit: searchLimit, incrementUsage } = usage;
   const [keyword, setKeyword] = useSessionState("ki_keyword", "");
   const [platform, setPlatform] = useSessionState("ki_platform", "amazon");
   const [loading, setLoading] = useState(false);
@@ -1529,7 +1531,7 @@ function KeywordExplorerPanel({
                 />
               ) : (
                 <div className="text-xs text-slate-400 dark:text-slate-500 py-8 text-center">
-                  Analyze a keyword to generate copywriting & advertising strategy advice from your local LLM.
+                  Analyze a keyword to generate copywriting & advertising strategy advice.
                 </div>
               )}
             </CardContent>
@@ -1568,7 +1570,8 @@ function KeywordTrackerIntelligenceContent() {
   const { resolvedTheme } = useTheme();
   const isDark = mounted && resolvedTheme === "dark";
 
-  const { isLocked, isAtLimit, remaining: remainingSearches, limit: searchLimit, used, loading: usageLoading } = useKIUsage();
+  const usage = useKIUsage();
+  const { remaining: remainingSearches, limit: searchLimit, used, loading: usageLoading } = usage;
 
   useEffect(() => {
     setMounted(true);
@@ -1677,6 +1680,7 @@ function KeywordTrackerIntelligenceContent() {
             )}
             <div className={(user?.subscriptionTier?.toLowerCase() || "free") === "free" ? "blur-sm pointer-events-none" : ""}>
               <KeywordExplorerPanel
+                usage={usage}
                 showToast={showToast}
                 trackedProducts={dashboard?.keywords.map(kw => ({ asin_or_pid: kw.asin_or_pid, platform: kw.platform })) || []}
                 onKeywordAdded={fetchDashboard}
