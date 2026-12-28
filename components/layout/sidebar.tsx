@@ -88,7 +88,7 @@ const EXPLORER_SECTIONS: NavSection[] = [
     icon: Compass,
     items: [
       { href: "/categories", label: "Explore Categories", icon: PieChart },
-      { href: "/sales", label: "Best Sellers", icon: TrendingUp },
+      { href: "/sales", label: "What Shoppers Buy", icon: TrendingUp },
     ],
   },
   {

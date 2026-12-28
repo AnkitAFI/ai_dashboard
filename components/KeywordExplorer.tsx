@@ -1044,7 +1044,7 @@ export default function KeywordExplorer({
                 AI Copywriting & PPC Bidding Strategy
               </CardTitle>
               <CardDescription className="text-xs">
-                Local AI-generated strategy recommendations based on keyword intent, volume, and difficulty.
+                AI-generated strategy recommendations based on keyword intent, volume, and difficulty.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6 min-h-[200px] relative">
@@ -1064,7 +1064,7 @@ export default function KeywordExplorer({
                 />
               ) : (
                 <div className="text-xs text-slate-400 py-8 text-center">
-                  Analyze a keyword to generate copywriting & advertising strategy advice from your local LLM.
+                  Analyze a keyword to generate copywriting & advertising strategy advice.
                 </div>
               )}
             </CardContent>

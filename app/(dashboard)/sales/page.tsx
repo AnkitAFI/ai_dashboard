@@ -273,7 +273,7 @@ function SalesContent() {
         }
       })
       .catch(() => {
-        if (!ignore) setError("Failed to fetch top products");
+        if (!ignore) setError("Failed to fetch products");
       })
       .finally(() => {
         if (!ignore) setLoading(false);
@@ -383,7 +383,7 @@ function SalesContent() {
         triggerUpgrade(
           t(
             "sales.upgrade_sort_reason",
-            `Sorting by ${field.toUpperCase()} requires an upgraded plan. Upgrade to spot high-margin, low-competition products.`
+            `Upgrade to sort by ${getMetricLabel(field)}.`
           )
         );
         return;
@@ -391,7 +391,7 @@ function SalesContent() {
       // Lock reversing to Lowest Selling for free tier
       if (field === "sales") {
         triggerUpgrade(
-          "Sorting by Lowest Selling (Low → High) to discover untapped micro-niches requires an upgraded plan. Upgrade to unlock bidirectional sorting."
+          "Upgrade to sort estimated purchases from low to high."
         );
         return;
       }
@@ -412,9 +412,9 @@ function SalesContent() {
       case "rating":
         return t("sales.rating", "Rating");
       case "reviews":
-        return t("sales.reviews", "Reviews");
+        return source === "amazon" ? t("sales.ratingsCount", "Ratings Count") : t("sales.reviews", "Reviews");
       case "sales":
-        return t("sales.sales", "Sales");
+        return source === "amazon" ? t("sales.monthlyEstimate", "Est. Monthly Purchases") : t("sales.estimate", "Est. Purchases");
     }
   };
 
@@ -455,7 +455,7 @@ function SalesContent() {
           <td key={field} className={cn(baseCellClass, isDark ? "text-purple-300/80 font-medium" : "text-purple-600 font-semibold")}>
             <TrendingUp className="inline w-3.5 h-3.5 mr-1 text-purple-400/80" />
             {isFreeTier ? (
-              <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to reveal exact sales count">
+              <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to see estimated purchases">
                 {formatSalesDisplay(p)}
               </span>
             ) : (
@@ -471,7 +471,7 @@ function SalesContent() {
       triggerUpgrade(
         t(
           "sales.upgrade_page_reason",
-          "Pages 2 to 50 contain 490 hidden winning products. Upgrade to browse the complete database."
+          "Upgrade to browse more products."
         )
       );
       return;
@@ -484,6 +484,8 @@ function SalesContent() {
 
   const formatSalesDisplay = (product: TrendingProduct): string => {
     const salesNum = getFieldValue(product, "sales");
+    const purchaseLabel = source === "amazon" && typeof product.sales_volume === "string" && product.sales_volume.match(/^[\d,.]+[KMB]?\+/i);
+    if (purchaseLabel) return purchaseLabel[0];
     if (salesNum === 0 && product.sales_volume) {
       return product.sales_volume;
     }
@@ -501,7 +503,7 @@ function SalesContent() {
       <div className="flex h-[400px] items-center justify-center text-slate-400">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
-          <p>{t('sales.loading', 'Loading {{source}} top product data...', { source })}</p>
+          <p>{t('sales.loadingProducts', 'Loading {{source}} product data...', { source })}</p>
         </div>
       </div>
     );
@@ -516,11 +518,11 @@ function SalesContent() {
   return (
     <div className="space-y-5">
       {/* Header & Source Select */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 w-full">
         <div className="text-left space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="page-title">
-              Top {products.length} Selling Products ({source})
+              {t("sales.shopperTitle", "What Shoppers Buy")}
             </h1>
             {isFreeTier && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gradient-to-r from-amber-500/15 to-orange-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30 shadow-xs">
@@ -528,12 +530,17 @@ function SalesContent() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
                 </span>
-                <span>Free Preview • 5/500 Unlocked</span>
+                <span>Free Preview</span>
               </span>
             )}
           </div>
-          <p className="page-subtitle">
-            {t('sales.subtitle', 'Analyze and sort by sales, reviews, price, or rating for data-driven decisions.')}
+          <p className="text-base font-medium text-blue-700 dark:text-sky-400">
+            {t("sales.shopperTagline", "Every bestseller has demand. But not every product with demand is a bestseller.")}
+          </p>
+          <p className="page-subtitle max-w-3xl">
+            {source === "amazon"
+              ? t("sales.shopperSubtitle", "Discover products you might miss by looking at bestseller rankings alone. Compare estimated monthly purchases, prices and customer ratings.")
+              : t("sales.purchaseSubtitle", "Compare estimated purchases, prices and customer ratings across categories.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -602,6 +609,31 @@ function SalesContent() {
         </div>
       </div>
 
+      <details className="text-sm text-slate-600 dark:text-slate-300">
+        <summary className="cursor-pointer font-medium text-blue-700 dark:text-sky-400">
+          {source === "amazon" ? "How is this different from Amazon Best Sellers?" : "How can this help me choose products?"}
+        </summary>
+        <div className="mt-2 max-w-3xl space-y-2">
+          {source === "amazon" ? (
+            <>
+              <p>
+                Amazon Best Sellers shows which products rank highest in each category. INSYDZ uses
+                estimated monthly purchases from the listings we track, so you may see different products here.
+              </p>
+              <p>
+                A product can have thousands of monthly purchases without appearing near the top of its category.
+                Compare its price and customer ratings with similar products to decide if it belongs on your shortlist.
+              </p>
+            </>
+          ) : (
+            <p>
+              Compare estimated purchases, prices and customer ratings side by side. Spot products that
+              sell well at your target price and shortlist the ones worth a closer look.
+            </p>
+          )}
+        </div>
+      </details>
+
       {/* Free Tier Premium Intelligence Banner */}
       {isFreeTier && (
         <div className={cn(
@@ -625,24 +657,24 @@ function SalesContent() {
                   </span>
                 </div>
                 <p className={cn("text-xs leading-relaxed", isDark ? "text-slate-300" : "text-slate-700")}>
-                  Ranks #1–#5 are corporate giants with huge ad spend. The <strong className="font-semibold text-slate-900 dark:text-white">real profit margins</strong> for sellers are in Ranks #15–#75.
+                  Compare products with similar purchase estimates to see how their prices and ratings differ.
                 </p>
               </div>
             </div>
             <Button
               size="sm"
-              onClick={() => triggerUpgrade("Unlock all 500 top-selling products across all 50 pages.")}
+              onClick={() => triggerUpgrade("Upgrade to explore all available products.")}
               className="shrink-0 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs h-8 px-3.5 rounded-lg shadow-sm flex items-center gap-1.5 transition-transform active:scale-95"
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>Unlock Ranks #6–500</span>
+              <span>Explore All Products</span>
             </Button>
           </div>
         </div>
       )}
 
       {/* Search Bar & Sort Filters */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 w-full">
         <div className="relative w-full sm:w-80">
           <SmartSearchInput
             value={isFreeTier ? "" : searchQuery}
@@ -659,7 +691,7 @@ function SalesContent() {
           />
           {isFreeTier && (
             <div
-              onClick={() => triggerUpgrade("Product search is locked on the Free Preview. Upgrade to search across all 500 top-selling products.")}
+              onClick={() => triggerUpgrade("Product search is locked on the Free Preview. Upgrade to search all available products.")}
               className="absolute inset-y-0 right-0 z-10 cursor-pointer flex items-center pr-3 rounded-md"
               title="Upgrade to search products"
             >
@@ -669,8 +701,8 @@ function SalesContent() {
             </div>
           )}
         </div>
-        <div className="flex justify-end gap-3 flex-wrap">
-          {["sales", "reviews", "price", "rating"].map((field) => {
+        <div className="flex xl:justify-end gap-3 flex-wrap">
+          {(["sales", "reviews", "price", "rating"] as const).map((field) => {
             const isSelected = sortField === field;
             return (
               <Button
@@ -686,7 +718,7 @@ function SalesContent() {
                       ? "text-slate-300 border-slate-800 hover:bg-slate-800/60 bg-slate-900/60"
                       : "text-slate-700 border-slate-300 hover:bg-slate-100"
                 )}
-                onClick={() => handleSortClick(field as "reviews" | "price" | "rating" | "sales")}
+                onClick={() => handleSortClick(field)}
                 data-track-id="sales_sort_btn"
                 data-filter-value={field}
                 disabled={loading}
@@ -696,7 +728,7 @@ function SalesContent() {
                 ) : (
                   <ArrowUpDown className="w-4 h-4" />
                 )}
-                {t(`sales.sort_${field}`, field.charAt(0).toUpperCase() + field.slice(1))}
+                {field === "sales" || field === "reviews" ? getMetricLabel(field) : t("sales.sort_" + field, getMetricLabel(field))}
                 {isSelected ? ` (${sortOrder === "asc" ? "↑" : "↓"})` : ""}
               </Button>
             );
@@ -709,10 +741,12 @@ function SalesContent() {
         isDark ? "bg-slate-900/40 border-slate-800" : "bg-white border-slate-200"
       )}>
         <CardHeader className="py-2.5 px-4 border-b border-slate-100 dark:border-slate-800">
-          <CardTitle className={cn("text-xs font-semibold uppercase tracking-wider", isDark ? "text-slate-400" : "text-slate-500")}>
-            {t('sales.showingPage', 'Showing Page')} {currentPage} {t('sales.of', 'of')} {totalPages}
-            {isFreeTier ? " — FREE PREVIEW (5 OF 500 UNLOCKED)" : ""} — {t('sales.sortedBy', 'Sorted by')}{" "}
-            {t(`sales.sort_${sortField}`, sortField.charAt(0).toUpperCase() + sortField.slice(1))}{" "}
+          <CardTitle aria-live="polite" className={cn("text-sm font-semibold leading-snug", isDark ? "text-slate-400" : "text-slate-500")}>
+            {filteredProducts.length} {filteredProducts.length === 1 ? "Product Found" : "Products Found"}
+            {" · "}{t("sales.sortedBy", "Sorted by")}{" "}
+            {sortField === "sales"
+              ? (source === "amazon" ? "Estimated Monthly Purchases" : "Estimated Purchases")
+              : getMetricLabel(sortField)}{" "}
             ({sortOrder === "asc" ? t('sales.lowToHigh', 'Low → High') : t('sales.highToLow', 'High → Low')})
           </CardTitle>
         </CardHeader>
@@ -724,7 +758,6 @@ function SalesContent() {
               isDark ? "bg-slate-800/80 text-slate-400" : "bg-slate-100 text-slate-700"
             )}>
               <tr>
-                <th className={cn("py-3 px-4 text-left border-b", isDark ? "bg-slate-800/80 border-slate-700 text-slate-400" : "bg-slate-100 border-slate-200")}>#</th>
                 <th className={cn("py-3 px-4 text-left border-b", isDark ? "bg-slate-800/80 border-slate-700 text-slate-400" : "bg-slate-100 border-slate-200")}>{t('sales.product', 'Product')}</th>
                 <th className={cn("py-3 px-4 text-left border-b", isDark ? "bg-slate-800/80 border-slate-700 text-slate-400" : "bg-slate-100 border-slate-200")}>{t('sales.category', 'Category')}</th>
                 {getMetricColumns().map((field) => {
@@ -760,6 +793,11 @@ function SalesContent() {
             </thead>
 
             <tbody>
+              {filteredProducts.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="p-8 text-center">No products found. Try another search or category.</td>
+                </tr>
+              )}
               {currentProducts.map((p, i) => {
                 const globalIndex = (currentPage - 1) * itemsPerPage + i;
                 const isMysteryRow = isFreeTier && globalIndex === 0;
@@ -771,13 +809,13 @@ function SalesContent() {
                     onClick={() => {
                       if (isMysteryRow) {
                         triggerUpgrade(
-                          `Reveal Rank #1: See the exact title, ${source === "flipkart" ? "PID" : "ASIN"}, and sales volume upon upgrading.`
+                          `Upgrade to see the product title, ${source === "flipkart" ? "PID" : "ASIN"} and purchase estimate.`
                         );
                         return;
                       }
                       if (isBlurredRow) {
                         triggerUpgrade(
-                          "Unlock all remaining products on Pages 2 to 50."
+                          "Upgrade to see more product details."
                         );
                         return;
                       }
@@ -795,16 +833,12 @@ function SalesContent() {
                     data-track-id="sales_product_row"
                     data-filter-value={p.title || p.product_title}
                   >
-                    <td className={cn("py-3 px-4 font-medium", isDark ? "text-slate-400" : "text-slate-600")}>
-                      {globalIndex + 1}
-                    </td>
-
                     <td className="py-3 px-4 max-w-md">
                       {isMysteryRow ? (
                         <div className="flex flex-col gap-1.5 py-1">
                           <div className="flex items-center gap-2">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs">
-                              <Crown className="w-3 h-3" /> #1 Secret Rank
+                              <Crown className="w-3 h-3" /> Locked
                             </span>
                             <span className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono text-[10px] text-slate-400">
                               {source === "flipkart" ? "PID: ••••••••••••" : "ASIN: ••••••••••••"}
@@ -812,10 +846,10 @@ function SalesContent() {
                           </div>
                           <div className="flex items-center justify-between gap-3">
                             <span className="font-semibold text-slate-800 dark:text-slate-200 text-sm">
-                              #1 Selling Product ({source === "flipkart" ? "Flipkart" : "Amazon"})
+                              Product details
                             </span>
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-sky-400 shrink-0 hover:underline">
-                              <Lock className="w-3 h-3" /> Unlock Rank #1 →
+                              <Lock className="w-3 h-3" /> Unlock Details →
                             </span>
                           </div>
                         </div>
@@ -861,7 +895,7 @@ function SalesContent() {
           </table>
 
           {/* Free Tier Blur Overlay */}
-          {isFreeTier && (
+          {isFreeTier && currentProducts.length > 5 && (
             <div className="absolute inset-x-0 bottom-0 top-[275px] flex items-center justify-center bg-gradient-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 dark:to-transparent z-10 px-4 pt-10 pb-6 pointer-events-auto">
               <div className={cn(
                 "relative w-full max-w-md mx-auto p-6 rounded-2xl border text-center shadow-2xl backdrop-blur-xl space-y-3 transition-all",
@@ -878,25 +912,25 @@ function SalesContent() {
                     ⚡ Complete Catalog Access
                   </span>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Unlock All 500 Top-Selling Products
+                    Look Beyond Best Sellers
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
-                    Pages 2 to 50 contain all remaining products with exact sales volumes, reviews, and pricing.
+                    Discover products you might otherwise miss. Search listings and compare estimated purchases, prices and ratings.
                   </p>
                 </div>
 
                 <div className="pt-1">
                   <Button
-                    onClick={() => triggerUpgrade("Unlock all 500 top-selling products across all 50 pages.")}
+                    onClick={() => triggerUpgrade("Upgrade to explore all available products.")}
                     className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs py-2.5 rounded-xl shadow-md transition-all active:scale-95"
                   >
                     <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                    Upgrade to Unlock All 50 Pages
+                    Unlock Product Insights
                   </Button>
                 </div>
 
                 <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                  Instant activation • Exact sales volumes • Complete Top 500 catalog
+                  Instant activation • Search and sorting
                 </p>
               </div>
             </div>
@@ -904,7 +938,7 @@ function SalesContent() {
         </CardContent>
       </Card>
 
-      <div className="flex justify-center items-center gap-3 mt-6">
+      {totalPages > 0 && <div className="flex justify-center items-center gap-3 mt-6">
         <Button
           onClick={() => handlePageChange(currentPage - 1)}
           disabled={currentPage === 1 || loading}
@@ -938,7 +972,7 @@ function SalesContent() {
           {isFreeTier && <Lock className="w-3.5 h-3.5 mr-1 text-amber-500 inline" />}
           {t('sales.next', 'Next')}
         </Button>
-      </div>
+      </div>}
 
       {/* Product Details Modal */}
       <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
@@ -989,16 +1023,16 @@ function SalesContent() {
                     </div>
                   </div>
                   <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
-                    <div className="text-xs text-slate-400 font-medium">Reviews</div>
+                    <div className="text-xs text-slate-400 font-medium">{getMetricLabel("reviews")}</div>
                     <div className="text-base font-bold text-blue-500 mt-1">
                       {(selectedProduct.reviews ?? selectedProduct.total_reviews ?? selectedProduct.total_ratings ?? selectedProduct.product_num_ratings ?? selectedProduct.product_rating_count ?? 0).toLocaleString()}
                     </div>
                   </div>
                   <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
-                    <div className="text-xs text-slate-400 font-medium">Sales</div>
+                    <div className="text-xs text-slate-400 font-medium">{getMetricLabel("sales")}</div>
                     <div className="text-base font-bold text-purple-500 mt-1">
                       {isFreeTier ? (
-                        <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to reveal exact sales count">
+                        <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to see estimated purchases">
                           {formatSalesDisplay(selectedProduct)}
                         </span>
                       ) : (
@@ -1072,19 +1106,20 @@ function SalesContent() {
               <Crown className="w-6 h-6" />
             </div>
             <DialogTitle className="text-lg font-bold text-center tracking-tight">
-              Unlock Top 500 Products
+              Look Beyond Best Sellers
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 text-center max-w-xs mx-auto leading-relaxed">
-              {upgradeTriggerReason || "Access all 500 top-selling products, exact sales volumes, and sorting."}
+              Discover products you might otherwise miss. Unlock purchase estimates, product search and sorting to build your shortlist.
+              {upgradeTriggerReason && <span className="mt-1 block">{upgradeTriggerReason}</span>}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-2.5 my-3">
             {[
-              "Complete Top 500 product list across all 50 pages",
-              "Exact sales volume unblurred for every product",
-              "Reveal Rank #1 product title, " + (source === "flipkart" ? "PID" : "ASIN") + ", and store link",
-              "Sort by Reviews, Price, and Rating plus search"
+              "Browse up to 500 products",
+              "Compare estimated purchases",
+              "See each product title, " + (source === "flipkart" ? "PID" : "ASIN") + ", and store link",
+              "Search products and sort by price or rating"
             ].map((benefit, idx) => (
               <div
                 key={idx}
@@ -1108,7 +1143,7 @@ function SalesContent() {
               className="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold py-2.5 rounded-xl shadow-md text-xs sm:text-sm active:scale-95 transition-all"
             >
               <Crown className="w-4 h-4 mr-2" />
-              View Plans & Upgrade
+              Unlock Product Insights
             </Button>
             <Button
               variant="ghost"
@@ -1131,7 +1166,7 @@ export default function Sales() {
         <div className="flex h-[400px] items-center justify-center text-slate-400">
           <div className="flex flex-col items-center gap-3">
             <div className="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
-            <p>Loading top product data...</p>
+            <p>Loading product data...</p>
           </div>
         </div>
       }
