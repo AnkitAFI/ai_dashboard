@@ -199,15 +199,15 @@ export default function FiltersPanel() {
   // ------------------ Render ------------------
   return (
     <>
-      <Card className="bg-card rounded-lg border mb-6 min-w-0 max-w-full overflow-hidden">
-        <CardHeader className="flex flex-row items-center justify-between pb-4">
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
-            {t('filters.title', 'Filters & Settings')}
+      <Card className="bg-card rounded-lg border mb-2 sm:mb-4 min-w-0 max-w-full overflow-hidden">
+        <CardHeader className="flex flex-row items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:pt-6 sm:pb-4 space-y-0">
+          <CardTitle className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-xl font-semibold tracking-tight min-w-0">
+            <Filter className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+            <span className="truncate">{t('filters.title', 'Filters & Settings')}</span>
             <Badge
               variant="outline"
               className={cn(
-                "text-xs ml-2 border",
+                "text-[10px] sm:text-xs px-1.5 sm:px-2.5 py-0 sm:py-0.5 ml-0.5 sm:ml-2 shrink-0 border",
                 currentTier === "starter"
                   ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300"
                   : currentTier === "basic"
@@ -220,12 +220,18 @@ export default function FiltersPanel() {
               {currentTier.toUpperCase()}
             </Badge>
           </CardTitle>
-          <Button variant="outline" size="sm" onClick={resetFilters} data-track-id="filters_reset_btn">
-            <RotateCcw className="h-4 w-4 mr-2" /> {t('filters.reset', 'Reset')}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={resetFilters}
+            data-track-id="filters_reset_btn"
+            className="h-8 px-2.5 sm:px-3 text-xs sm:text-sm shrink-0"
+          >
+            <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" /> {t('filters.reset', 'Reset')}
           </Button>
         </CardHeader>
 
-        <CardContent className="space-y-6">
+        <CardContent className="px-4 pb-4 pt-0 sm:px-6 sm:pb-6 space-y-4 sm:space-y-6">
           {/* Applied Filters */}
           {appliedFilters.length > 0 && (
             <div>
@@ -246,12 +252,12 @@ export default function FiltersPanel() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 min-w-0 max-w-full items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0 max-w-full items-end">
             {/* Table Selector */}
-            <div className="space-y-2">
-              <Label>{t('filters.dataSource', 'Data Source')}</Label>
+            <div className="space-y-1 sm:space-y-2">
+              <Label className="text-xs sm:text-sm">{t('filters.dataSource', 'Data Source')}</Label>
               <Select value={localFilters.table} onValueChange={(v) => updateLocalFilter("table", v)}>
-                <SelectTrigger className="w-full" data-track-id="filters_datasource_select" data-filter-value={localFilters.table}>
+                <SelectTrigger className="w-full h-9 sm:h-10 text-xs sm:text-sm" data-track-id="filters_datasource_select" data-filter-value={localFilters.table}>
                   <SelectValue placeholder={t('filters.selectData', 'Select data source')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -262,18 +268,18 @@ export default function FiltersPanel() {
             </div>
 
             {/* Category Selector */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label>{t('filters.category', 'Category')}</Label>
+            <div className="space-y-1 sm:space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-xs sm:text-sm">{t('filters.category', 'Category')}</Label>
                 {isFreeTier && (
-                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                  <span className="text-[11px] sm:text-xs text-muted-foreground flex items-center gap-1 shrink-0">
                     <Lock className="h-3 w-3 text-amber-500" />
                     <span className="text-amber-600 dark:text-amber-400 font-medium">Locked</span>
                   </span>
                 )}
               </div>
               <Select value={localFilters.category} onValueChange={handleCategoryChange}>
-                <SelectTrigger className="w-full" data-track-id="filters_category_select" data-filter-value={localFilters.category}>
+                <SelectTrigger className="w-full h-9 sm:h-10 text-xs sm:text-sm" data-track-id="filters_category_select" data-filter-value={localFilters.category}>
                   <SelectValue placeholder={t('filters.selectCategory', 'Select category')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -311,10 +317,10 @@ export default function FiltersPanel() {
 
 
             {/* Rating */}
-            <div className="space-y-2">
-              <Label>{t('filters.minRating', 'Minimum Rating')}</Label>
+            <div className="space-y-1 sm:space-y-2">
+              <Label className="text-xs sm:text-sm">{t('filters.minRating', 'Minimum Rating')}</Label>
               <Select value={localFilters.rating.toString()} onValueChange={(v) => updateLocalFilter("rating", parseFloat(v))}>
-                <SelectTrigger className="w-full" data-track-id="filters_rating_select" data-filter-value={localFilters.rating.toString()}>
+                <SelectTrigger className="w-full h-9 sm:h-10 text-xs sm:text-sm" data-track-id="filters_rating_select" data-filter-value={localFilters.rating.toString()}>
                   <SelectValue placeholder={t('filters.allRatings', 'All Ratings')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -331,9 +337,9 @@ export default function FiltersPanel() {
 
 
             {/* Top N Products - WITH SUBSCRIPTION LIMITS */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="flex items-center gap-2">
+            <div className="space-y-1 sm:space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
                   {t('filters.topN', 'Top N Products')}
                   <div className="group relative">
                     <Info className="h-3 w-3 text-muted-foreground cursor-help" />
@@ -343,7 +349,7 @@ export default function FiltersPanel() {
                   </div>
                 </Label>
                 {limits.maxTopN < UNLIMITED && (
-                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                  <span className="text-[11px] sm:text-xs text-muted-foreground flex items-center gap-1 shrink-0">
                     <Lock className="h-3 w-3" />
                     Max: {limits.maxTopN}
                   </span>
@@ -353,7 +359,7 @@ export default function FiltersPanel() {
                 value={localFilters.topN.toString()}
                 onValueChange={handleTopNChange}
               >
-                <SelectTrigger className="w-full" data-track-id="filters_topn_select" data-filter-value={localFilters.topN.toString()}>
+                <SelectTrigger className="w-full h-9 sm:h-10 text-xs sm:text-sm" data-track-id="filters_topn_select" data-filter-value={localFilters.topN.toString()}>
                   <SelectValue placeholder="Select limit" />
                 </SelectTrigger>
                 <SelectContent>
@@ -387,11 +393,11 @@ export default function FiltersPanel() {
 
 
           {/* Apply & Clear Buttons */}
-          <div className="flex gap-2 pt-4">
-            <Button onClick={applyFilters} className="flex-1" data-track-id="filters_apply_btn" data-filter-value={JSON.stringify(localFilters)}>
+          <div className="flex gap-2 pt-1 sm:pt-3">
+            <Button onClick={applyFilters} className="flex-1 h-9 sm:h-10 text-xs sm:text-sm" data-track-id="filters_apply_btn" data-filter-value={JSON.stringify(localFilters)}>
               Apply Filters
             </Button>
-            <Button variant="outline" onClick={resetFilters} data-track-id="filters_clear_btn">
+            <Button variant="outline" onClick={resetFilters} className="h-9 sm:h-10 text-xs sm:text-sm px-3 sm:px-4" data-track-id="filters_clear_btn">
               Clear All
             </Button>
           </div>

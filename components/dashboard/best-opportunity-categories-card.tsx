@@ -93,7 +93,7 @@ export default function BestOpportunityCategoriesCard({ selectedSource }: BestOp
             <span className="w-2 h-2 rounded-full bg-blue-500 inline-block animate-pulse shrink-0" />
             <span className="truncate">Best opportunity categories</span>
           </CardTitle>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-tight truncate">
+          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug sm:truncate">
             High demand + lower competition = better opportunity
           </p>
         </div>
@@ -107,7 +107,7 @@ export default function BestOpportunityCategoriesCard({ selectedSource }: BestOp
         </Link>
       </CardHeader>
 
-      <CardContent className="p-0 overflow-x-auto">
+      <CardContent className="p-0">
         {isLoading ? (
           <div className="p-3.5 space-y-2">
             {[1, 2, 3, 4, 5].map((i) => (
@@ -115,67 +115,139 @@ export default function BestOpportunityCategoriesCard({ selectedSource }: BestOp
             ))}
           </div>
         ) : (
-          <table className="w-full text-left border-collapse min-w-[560px]">
-            <thead>
-              <tr className="h-[38px] border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider bg-slate-50/80 dark:bg-slate-900/80">
-                <th className="py-2 px-3 pl-4 sm:pl-5 w-10 align-middle">#</th>
-                <th className="py-2 px-3 align-middle min-w-[140px]">Category</th>
-                <th className="py-2 px-3 text-center align-middle whitespace-nowrap min-w-[90px]">Demand</th>
-                <th className="py-2 px-3 text-center align-middle whitespace-nowrap min-w-[110px]">Competition</th>
-                <th className="py-2 px-3 text-right align-middle whitespace-nowrap min-w-[90px]">Avg. Price</th>
-                <th className="py-2 px-3 pr-4 sm:pr-5 text-right align-middle whitespace-nowrap min-w-[120px]">Opportunity</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+          <>
+            {/* Mobile Card View (no horizontal scroll) */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
               {categories.map((cat, idx) => {
                 const IconComponent = getCategoryIcon(cat.category);
                 const scoreColorClass = getScoreColor(cat.opportunityScore);
 
                 return (
-                  <tr
-                    key={cat.id || idx}
-                    className="h-[44px] hover:bg-sky-50/60 dark:hover:bg-slate-800/60 transition-colors group"
-                  >
-                    <td className="py-0 px-3 pl-4 sm:pl-5 font-bold text-slate-400 text-xs align-middle">{idx + 1}</td>
-                    <td className="py-0 px-3 font-semibold text-slate-800 dark:text-slate-200 align-middle min-w-[140px]">
-                      <div className="flex items-center gap-2">
+                  <div key={`mobile-${cat.id || idx}`} className="p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[11px] font-bold text-slate-400 w-4 shrink-0 tabular-nums">
+                          {idx + 1}
+                        </span>
                         <div className="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-center text-slate-500 shrink-0">
                           <IconComponent className="w-3.5 h-3.5" />
                         </div>
-                        <span className="truncate">{cat.category}</span>
+                        <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          {cat.category}
+                        </span>
                       </div>
-                    </td>
-                    <td className="py-0 px-3 text-center align-middle whitespace-nowrap min-w-[90px]">
-                      <span className={`inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border normal-case tracking-normal ${getBadgeColor(cat.demand, "demand")}`}>
-                        {cat.demand}
-                      </span>
-                    </td>
-                    <td className="py-0 px-3 text-center align-middle whitespace-nowrap min-w-[110px]">
-                      <span className={`inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border normal-case tracking-normal ${getBadgeColor(cat.competition, "competition")}`}>
-                        {cat.competition}
-                      </span>
-                    </td>
-                    <td className="py-0 px-3 text-right font-bold text-slate-800 dark:text-slate-200 align-middle whitespace-nowrap min-w-[90px]">
-                      ₹{cat.avgPrice.toLocaleString()}
-                    </td>
-                    <td className="py-0 px-3 pr-4 sm:pr-5 text-right align-middle min-w-[120px]">
-                      <div className="inline-flex items-center justify-end gap-1.5 w-full max-w-[100px] ml-auto">
-                        <span className="font-bold text-xs text-slate-900 dark:text-slate-200 shrink-0">
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[11px] font-bold text-slate-900 dark:text-slate-200 tabular-nums">
                           {cat.opportunityScore}
                         </span>
-                        <div className="w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden shrink-0">
+                        <div className="w-10 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full ${scoreColorClass.split(" ")[0]}`}
                             style={{ width: `${cat.opportunityScore}%` }}
                           />
                         </div>
                       </div>
-                    </td>
-                  </tr>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5 pl-6">
+                      <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 px-2 py-1">
+                        <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                          Demand
+                        </div>
+                        <span className={`inline-block mt-0.5 text-[10px] font-extrabold px-2 py-0.5 rounded-full border leading-none ${getBadgeColor(cat.demand, "demand")}`}>
+                          {cat.demand}
+                        </span>
+                      </div>
+
+                      <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 px-2 py-1">
+                        <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                          Comp.
+                        </div>
+                        <span className={`inline-block mt-0.5 text-[10px] font-extrabold px-2 py-0.5 rounded-full border leading-none ${getBadgeColor(cat.competition, "competition")}`}>
+                          {cat.competition}
+                        </span>
+                      </div>
+
+                      <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 px-2 py-1">
+                        <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                          Avg. Price
+                        </div>
+                        <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5 tabular-nums truncate">
+                          ₹{cat.avgPrice.toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
-            </tbody>
-          </table>
+            </div>
+
+            {/* Desktop Table View (unchanged) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[560px]">
+                <thead>
+                  <tr className="h-[38px] border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider bg-slate-50/80 dark:bg-slate-900/80">
+                    <th className="py-2 px-3 pl-4 sm:pl-5 w-10 align-middle">#</th>
+                    <th className="py-2 px-3 align-middle min-w-[140px]">Category</th>
+                    <th className="py-2 px-3 text-center align-middle whitespace-nowrap min-w-[90px]">Demand</th>
+                    <th className="py-2 px-3 text-center align-middle whitespace-nowrap min-w-[110px]">Competition</th>
+                    <th className="py-2 px-3 text-right align-middle whitespace-nowrap min-w-[90px]">Avg. Price</th>
+                    <th className="py-2 px-3 pr-4 sm:pr-5 text-right align-middle whitespace-nowrap min-w-[120px]">Opportunity</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                  {categories.map((cat, idx) => {
+                    const IconComponent = getCategoryIcon(cat.category);
+                    const scoreColorClass = getScoreColor(cat.opportunityScore);
+
+                    return (
+                      <tr
+                        key={cat.id || idx}
+                        className="h-[44px] hover:bg-sky-50/60 dark:hover:bg-slate-800/60 transition-colors group"
+                      >
+                        <td className="py-0 px-3 pl-4 sm:pl-5 font-bold text-slate-400 text-xs align-middle">{idx + 1}</td>
+                        <td className="py-0 px-3 font-semibold text-slate-800 dark:text-slate-200 align-middle min-w-[140px]">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-center text-slate-500 shrink-0">
+                              <IconComponent className="w-3.5 h-3.5" />
+                            </div>
+                            <span className="truncate">{cat.category}</span>
+                          </div>
+                        </td>
+                        <td className="py-0 px-3 text-center align-middle whitespace-nowrap min-w-[90px]">
+                          <span className={`inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border normal-case tracking-normal ${getBadgeColor(cat.demand, "demand")}`}>
+                            {cat.demand}
+                          </span>
+                        </td>
+                        <td className="py-0 px-3 text-center align-middle whitespace-nowrap min-w-[110px]">
+                          <span className={`inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border normal-case tracking-normal ${getBadgeColor(cat.competition, "competition")}`}>
+                            {cat.competition}
+                          </span>
+                        </td>
+                        <td className="py-0 px-3 text-right font-bold text-slate-800 dark:text-slate-200 align-middle whitespace-nowrap min-w-[90px]">
+                          ₹{cat.avgPrice.toLocaleString()}
+                        </td>
+                        <td className="py-0 px-3 pr-4 sm:pr-5 text-right align-middle min-w-[120px]">
+                          <div className="inline-flex items-center justify-end gap-1.5 w-full max-w-[100px] ml-auto">
+                            <span className="font-bold text-xs text-slate-900 dark:text-slate-200 shrink-0">
+                              {cat.opportunityScore}
+                            </span>
+                            <div className="w-12 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden shrink-0">
+                              <div
+                                className={`h-full rounded-full ${scoreColorClass.split(" ")[0]}`}
+                                style={{ width: `${cat.opportunityScore}%` }}
+                              />
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </CardContent>
     </Card>
