@@ -7,6 +7,7 @@ import { API_BASE_URL } from "@/lib/config";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Star, IndianRupee, ArrowUpDown, TrendingUp, Search, X, Filter, ExternalLink, Lock, Crown, Sparkles, CheckCircle2 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -534,56 +535,66 @@ function SalesContent() {
               </span>
             )}
           </div>
-          <p className="text-base font-medium text-blue-700 dark:text-sky-400">
+          <p className="text-xs sm:text-sm font-medium text-blue-700 dark:text-sky-400">
             {t("sales.shopperTagline", "Every bestseller has demand. But not every product with demand is a bestseller.")}
           </p>
-          <p className="page-subtitle max-w-3xl">
+          <p className="text-xs sm:text-[13px] font-normal text-muted-foreground mt-0.5 text-left max-w-3xl">
             {source === "amazon"
               ? t("sales.shopperSubtitle", "Discover products you might miss by looking at bestseller rankings alone. Compare estimated monthly purchases, prices and customer ratings.")
               : t("sales.purchaseSubtitle", "Compare estimated purchases, prices and customer ratings across categories.")}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <select
+        <div className="flex items-center gap-2 sm:gap-3 w-full xl:w-auto">
+          <Select
             value={source}
-            onChange={(e) => handleSourceChange(e.target.value as "flipkart" | "amazon")}
-            className={cn(
-              "border px-3 py-2 rounded-md font-medium shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs sm:text-sm",
-              isDark 
-                ? "border-slate-700 bg-slate-900 text-slate-100" 
-                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-            )}
-            data-track-id="sales_source_select"
-            data-filter-value={source}
+            onValueChange={(val) => handleSourceChange(val as "flipkart" | "amazon")}
           >
-            <option value="flipkart" className={isDark ? "bg-slate-900 text-slate-100" : "bg-white text-slate-800"}>Flipkart India</option>
-            <option value="amazon" className={isDark ? "bg-slate-900 text-slate-100" : "bg-white text-slate-800"}>Amazon India</option>
-          </select>
-
-          <div className="relative max-w-[170px] sm:max-w-[220px]">
-            <Filter className={cn(
-              "absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none",
-              isDark ? "text-slate-400" : "text-slate-500"
-            )} />
-            <select
-              value={selectedCategory}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (isFreeTier && val !== "All Categories") {
-                  triggerUpgrade(
-                    t(
-                      "sales.upgrade_category_reason",
-                      "Filtering by this category requires an upgraded plan. Upgrade to view all categories."
-                    )
-                  );
-                  return;
-                }
-                setSelectedCategory(val);
-                setCurrentPage(1);
-              }}
-              disabled={categoriesLoading}
+            <SelectTrigger
               className={cn(
-                "border pl-8 pr-3 py-2 rounded-md font-medium shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20 w-full truncate text-xs sm:text-sm",
+                "w-[138px] sm:w-[148px] shrink-0 h-9 sm:h-10 border px-3 py-2 rounded-md font-medium shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs sm:text-sm",
+                isDark
+                  ? "border-slate-700 bg-slate-900 text-slate-100"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              )}
+              data-track-id="sales_source_select"
+              data-filter-value={source}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent
+              align="start"
+              collisionPadding={12}
+              className="z-50 max-w-[calc(100vw-2rem)]"
+            >
+              <SelectItem value="flipkart" className="text-xs sm:text-sm">
+                Flipkart India
+              </SelectItem>
+              <SelectItem value="amazon" className="text-xs sm:text-sm">
+                Amazon India
+              </SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={selectedCategory}
+            onValueChange={(val) => {
+              if (isFreeTier && val !== "All Categories") {
+                triggerUpgrade(
+                  t(
+                    "sales.upgrade_category_reason",
+                    "Filtering by this category requires an upgraded plan. Upgrade to view all categories."
+                  )
+                );
+                return;
+              }
+              setSelectedCategory(val);
+              setCurrentPage(1);
+            }}
+            disabled={categoriesLoading}
+          >
+            <SelectTrigger
+              className={cn(
+                "flex-1 min-w-0 sm:flex-none sm:w-[220px] h-9 sm:h-10 border px-2.5 sm:px-3 py-2 rounded-md font-medium shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-xs sm:text-sm",
                 isDark
                   ? "border-slate-700 bg-slate-900 text-slate-100"
                   : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
@@ -592,24 +603,37 @@ function SalesContent() {
               data-track-id="sales_category_select"
               data-filter-value={selectedCategory}
             >
-              <option value="All Categories" className={isDark ? "bg-slate-900 text-slate-100" : "bg-white text-slate-800"}>
+              <div className="flex items-center gap-1.5 min-w-0 truncate">
+                <Filter
+                  className={cn(
+                    "w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0",
+                    isDark ? "text-slate-400" : "text-slate-500"
+                  )}
+                />
+                <span className="truncate">
+                  <SelectValue placeholder="All Categories" />
+                </span>
+              </div>
+            </SelectTrigger>
+            <SelectContent
+              align="end"
+              collisionPadding={12}
+              className="z-50 max-h-[min(18rem,var(--radix-select-content-available-height))] min-w-[230px] max-w-[calc(100vw-2rem)]"
+            >
+              <SelectItem value="All Categories" className="text-xs sm:text-sm">
                 All Categories {isFreeTier ? "(Free Preview)" : ""}
-              </option>
+              </SelectItem>
               {categories.map((cat) => (
-                <option
-                  key={cat}
-                  value={cat}
-                  className={isDark ? "bg-slate-900 text-slate-100" : "bg-white text-slate-800"}
-                >
-                  {cat.length > 25 ? cat.slice(0, 25) + "…" : cat} {isFreeTier ? "(Locked)" : ""}
-                </option>
+                <SelectItem key={cat} value={cat} className="text-xs sm:text-sm">
+                  {cat} {isFreeTier ? "(Locked)" : ""}
+                </SelectItem>
               ))}
-            </select>
-          </div>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      <details className="text-sm text-slate-600 dark:text-slate-300">
+      <details className="text-xs text-slate-600 dark:text-slate-300">
         <summary className="cursor-pointer font-medium text-blue-700 dark:text-sky-400">
           {source === "amazon" ? "How is this different from Amazon Best Sellers?" : "How can this help me choose products?"}
         </summary>
@@ -751,7 +775,205 @@ function SalesContent() {
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="overflow-x-auto p-0 relative">
+        <CardContent className="p-0 relative">
+          {/* Mobile Card View (no horizontal scroll) */}
+          <div className={cn("md:hidden divide-y", isDark ? "divide-slate-800/80" : "divide-slate-200/80")}>
+            {filteredProducts.length === 0 && (
+              <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                No products found. Try another search or category.
+              </div>
+            )}
+            {currentProducts.map((p, i) => {
+              const globalIndex = (currentPage - 1) * itemsPerPage + i;
+              const isMysteryRow = isFreeTier && globalIndex === 0;
+              const isBlurredRow = isFreeTier && globalIndex >= 5;
+              const price = getProductPrice(p);
+              const priceDisplay = Number.isInteger(price)
+                ? price.toLocaleString("en-IN")
+                : price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              const ratingVal = p.rating ?? p.avg_rating ?? p.product_star_rating_numeric ?? p.product_star_rating ?? 0;
+              const reviewsVal = p.reviews ?? p.total_reviews ?? p.total_ratings ?? p.product_num_ratings ?? p.product_rating_count ?? 0;
+              const reviewsDisplay = reviewsVal >= 1000
+                ? `${(reviewsVal / 1000).toFixed(1)}k`
+                : reviewsVal.toLocaleString();
+
+              const openCard = () => {
+                if (isMysteryRow) {
+                  triggerUpgrade(
+                    `Upgrade to see the product title, ${source === "flipkart" ? "PID" : "ASIN"} and purchase estimate.`
+                  );
+                  return;
+                }
+                if (isBlurredRow) {
+                  triggerUpgrade("Upgrade to see more product details.");
+                  return;
+                }
+                setSelectedProduct(p);
+              };
+
+              return (
+                <div
+                  key={`mobile-${i}`}
+                  onClick={openCard}
+                  className={cn(
+                    "p-3 transition-colors cursor-pointer",
+                    isMysteryRow && "bg-amber-500/[0.03] dark:bg-amber-500/[0.04] border-l-2 border-l-amber-500",
+                    isBlurredRow
+                      ? "filter blur-[3.5px] select-none opacity-40"
+                      : isDark
+                        ? "active:bg-slate-800/50"
+                        : "active:bg-slate-50"
+                  )}
+                  data-track-id="sales_product_row"
+                  data-filter-value={p.title || p.product_title}
+                >
+                  <div className="flex items-start gap-2.5">
+                    {!isMysteryRow && p.product_photo && (
+                      <div className={cn(
+                        "w-12 h-12 rounded-xl overflow-hidden shrink-0 border flex items-center justify-center p-1",
+                        isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-100"
+                      )}>
+                        <img
+                          src={p.product_photo}
+                          alt={p.title || p.product_title || "Product"}
+                          loading="lazy"
+                          className="w-full h-full object-contain"
+                          onError={(e) => {
+                            const parent = e.currentTarget.parentElement;
+                            if (parent) parent.style.display = "none";
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        {isMysteryRow ? (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs">
+                              <Crown className="w-2.5 h-2.5" /> Locked
+                            </span>
+                            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                              Product details
+                            </span>
+                          </div>
+                        ) : (
+                          <h3
+                            className={cn(
+                              "text-[13px] font-semibold leading-snug line-clamp-2",
+                              isDark ? "text-slate-100" : "text-slate-900"
+                            )}
+                          >
+                            {p.title || p.product_title}
+                          </h3>
+                        )}
+                        <span className="text-[11px] font-semibold text-slate-400 shrink-0 tabular-nums">
+                          #{globalIndex + 1}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <span className={cn("text-[10px] truncate max-w-[160px]", isDark ? "text-slate-400" : "text-slate-500")}>
+                          {p.category || p.category_name || source}
+                        </span>
+                        {isMysteryRow ? (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-blue-600 dark:text-sky-400">
+                            <Lock className="w-2.5 h-2.5" /> Unlock →
+                          </span>
+                        ) : (
+                          (p.pid || p.asin) && (
+                            <span className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono text-[9px] text-slate-500 dark:text-slate-400 shrink-0">
+                              {isFreeTier
+                                ? (source === "flipkart" ? "PID: Locked" : "ASIN: Locked")
+                                : (source === "flipkart" ? p.pid : p.asin)}
+                            </span>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3-column metrics strip */}
+                  <div className="grid grid-cols-3 gap-1.5 mt-2.5">
+                    <div
+                      className={cn(
+                        "rounded-lg px-2 py-1.5 border min-w-0",
+                        sortField === "sales"
+                          ? isDark
+                            ? "bg-purple-500/10 border-purple-500/30"
+                            : "bg-purple-50/80 border-purple-200"
+                          : isDark
+                            ? "bg-slate-800/40 border-slate-800"
+                            : "bg-slate-50/70 border-slate-100"
+                      )}
+                    >
+                      <div className={cn("text-[10px] leading-tight truncate", sortField === "sales" ? "text-purple-600 dark:text-purple-300 font-medium" : "text-slate-400")}>
+                        {source === "amazon" ? "Est. sales / mo" : "Est. purchases"}
+                      </div>
+                      <div className={cn("text-xs font-bold mt-0.5 tabular-nums truncate", isDark ? "text-purple-300" : "text-purple-700")}>
+                        {isFreeTier ? (
+                          <span className="filter blur-[4px] select-none opacity-70 inline-block">
+                            {formatSalesDisplay(p)}
+                          </span>
+                        ) : (
+                          formatSalesDisplay(p)
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      className={cn(
+                        "rounded-lg px-2 py-1.5 border min-w-0",
+                        sortField === "price"
+                          ? isDark
+                            ? "bg-sky-500/10 border-sky-500/40"
+                            : "bg-sky-50 border-sky-300"
+                          : isDark
+                            ? "bg-slate-800/40 border-slate-800"
+                            : "bg-slate-50/70 border-slate-100"
+                      )}
+                    >
+                      <div className={cn("text-[10px] leading-tight", sortField === "price" ? "text-sky-600 dark:text-sky-300 font-medium" : "text-slate-400")}>
+                        Price
+                      </div>
+                      <div className={cn("text-xs font-bold mt-0.5 tabular-nums truncate", isDark ? "text-emerald-400" : "text-slate-900")}>
+                        ₹{priceDisplay}
+                      </div>
+                    </div>
+
+                    <div
+                      className={cn(
+                        "rounded-lg px-2 py-1.5 border min-w-0",
+                        sortField === "rating" || sortField === "reviews"
+                          ? isDark
+                            ? "bg-amber-500/10 border-amber-500/30"
+                            : "bg-amber-50/70 border-amber-200"
+                          : isDark
+                            ? "bg-slate-800/40 border-slate-800"
+                            : "bg-slate-50/70 border-slate-100"
+                      )}
+                    >
+                      <div className={cn("text-[10px] leading-tight", sortField === "rating" || sortField === "reviews" ? "text-amber-600 dark:text-amber-300 font-medium" : "text-slate-400")}>
+                        Rating
+                      </div>
+                      <div className={cn("flex items-baseline gap-1 mt-0.5 text-xs font-bold tabular-nums", isDark ? "text-slate-200" : "text-slate-900")}>
+                        <span className="inline-flex items-center gap-0.5 shrink-0">
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          {ratingVal.toFixed(1)}
+                        </span>
+                        <span className="text-[10px] font-normal text-slate-400 truncate">
+                          ({reviewsDisplay})
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table View (unchanged) */}
+          <div className="hidden md:block overflow-x-auto">
           <table className={cn("w-full text-sm", isDark ? "text-slate-300" : "text-slate-700")}>
             <thead className={cn(
               "uppercase text-xs font-semibold",
@@ -893,10 +1115,11 @@ function SalesContent() {
               })}
             </tbody>
           </table>
+          </div>
 
           {/* Free Tier Blur Overlay */}
           {isFreeTier && currentProducts.length > 5 && (
-            <div className="absolute inset-x-0 bottom-0 top-[275px] flex items-center justify-center bg-gradient-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 dark:to-transparent z-10 px-4 pt-10 pb-6 pointer-events-auto">
+            <div className="absolute inset-x-0 bottom-0 top-[640px] md:top-[275px] flex items-start md:items-center justify-center bg-gradient-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 dark:to-transparent z-10 px-4 pt-16 md:pt-10 pb-6 pointer-events-auto">
               <div className={cn(
                 "relative w-full max-w-md mx-auto p-6 rounded-2xl border text-center shadow-2xl backdrop-blur-xl space-y-3 transition-all",
                 isDark

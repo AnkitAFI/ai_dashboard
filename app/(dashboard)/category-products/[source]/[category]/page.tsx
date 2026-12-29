@@ -367,7 +367,98 @@ export default function CategoryProducts() {
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="overflow-x-auto p-0 relative">
+            <CardContent className="p-0 relative">
+              {/* Mobile Card View (no horizontal scroll) */}
+              <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+                {products.map((p, index) => {
+                  const isBlurredRow = isFreeTier && index >= 4;
+                  const rank = (page - 1) * limit + index + 1;
+
+                  const handleCardClick = () => {
+                    if (isBlurredRow) {
+                      triggerUpgrade("Unlock all products in this category with full pricing details and review counts.");
+                      return;
+                    }
+                    router.push(
+                      `/product/${encodeURIComponent(p.product_name)}?source=${source}&category=${category}&page=${page}`
+                    );
+                  };
+
+                  return (
+                    <div
+                      key={`mobile-${index}`}
+                      onClick={handleCardClick}
+                      data-track-id="category_product_row"
+                      data-filter-value={p.product_name}
+                      className={cn(
+                        "p-3 space-y-2 transition-all cursor-pointer",
+                        isBlurredRow
+                          ? "filter blur-[3.5px] select-none opacity-40"
+                          : "active:bg-slate-50 dark:active:bg-slate-800/50"
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className={cn(
+                          "text-[13px] font-semibold leading-snug line-clamp-2 flex-1 min-w-0",
+                          isBlurredRow ? "text-slate-700 dark:text-slate-300" : "text-blue-600 dark:text-sky-400"
+                        )}>
+                          {p.product_name}
+                        </h3>
+                        <span className="text-[11px] font-bold text-slate-400 shrink-0 tabular-nums">
+                          #{rank}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="inline-flex items-center gap-1.5 min-w-0">
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600 dark:text-amber-400 shrink-0">
+                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            {p.avg_rating?.toFixed(1) ?? "N/A"}
+                          </span>
+                          <span className="text-slate-400 truncate">
+                            ({p.total_reviews.toLocaleString()} reviews)
+                          </span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+                          {p.source}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <div className="rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50 px-2 py-1 min-w-0">
+                          <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                            {t('catProd.avgPrice', 'Avg. Price')}
+                          </div>
+                          <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums truncate">
+                            ₹{p.avg_price?.toLocaleString()}
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 px-2 py-1 min-w-0">
+                          <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                            {t('catProd.minPrice', 'Min Price')}
+                          </div>
+                          <div className="text-xs font-bold text-blue-600 dark:text-blue-400 mt-0.5 tabular-nums truncate">
+                            {p.min_price ? `₹${p.min_price.toLocaleString()}` : "—"}
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg bg-rose-50/70 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 px-2 py-1 min-w-0">
+                          <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                            {t('catProd.maxPrice', 'Max Price')}
+                          </div>
+                          <div className="text-xs font-bold text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums truncate">
+                            {p.max_price ? `₹${p.max_price.toLocaleString()}` : "—"}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View (unchanged) */}
+              <div className="hidden md:block overflow-x-auto">
               <table className="min-w-full text-sm border-collapse">
                 <thead>
                   <tr className="bg-gradient-to-r from-blue-50 to-cyan-50 text-slate-700 border-b">
@@ -444,10 +535,11 @@ export default function CategoryProducts() {
                   })}
                 </tbody>
               </table>
+              </div>
 
               {/* Free Tier Blur Overlay */}
               {isFreeTier && (
-                <div className="absolute inset-x-0 bottom-0 top-[260px] flex items-center justify-center bg-gradient-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 dark:to-transparent z-10 px-4 pt-10 pb-6 pointer-events-auto">
+                <div className="absolute inset-x-0 bottom-0 top-[560px] md:top-[260px] flex items-start md:items-center justify-center bg-gradient-to-t from-white via-white/90 to-transparent dark:from-slate-950 dark:via-slate-950/90 dark:to-transparent z-10 px-4 pt-16 md:pt-10 pb-6 pointer-events-auto">
                   <div className={cn(
                     "relative w-full max-w-md mx-auto p-6 rounded-2xl border text-center shadow-2xl backdrop-blur-xl space-y-3 transition-all",
                     isDark

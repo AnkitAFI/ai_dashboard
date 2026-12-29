@@ -198,7 +198,7 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
           </Link>
         </CardHeader>
 
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="p-0">
           {isLoading ? (
             <div className="p-3.5 space-y-2">
               {[1, 2, 3, 4, 5].map((i) => (
@@ -206,99 +206,213 @@ export default function FastSellingProductsCard({ selectedSource }: FastSellingP
               ))}
             </div>
           ) : (
-            <table className="w-full text-left border-collapse min-w-[620px]">
-              <thead>
-                <tr className="h-[38px] border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider bg-slate-50/80 dark:bg-slate-900/80">
-                  <th className="py-2 px-3 sm:px-4 align-middle min-w-[200px]">Product</th>
-                  <th className="py-2 px-3 sm:px-4 align-middle">Category</th>
-                  <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">{isFlipkart ? "Est. Purchases" : "Est. Monthly Purchases"}</th>
-                  <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">Price</th>
-                  <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">{isFlipkart ? "Reviews" : "Ratings Count"}</th>
-                  <th className="py-2 px-3 pr-4 sm:pr-5 text-right align-middle whitespace-nowrap">Rating</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+            <>
+              {/* Mobile Card View (no horizontal scroll) */}
+              <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
                 {products.map((prod, idx) => {
                   const isMysteryRow = isFreeTier && idx === 0;
                   const title = prod.product_title || prod.title || "Product";
                   const photo = prod.product_photo || prod.image;
                   const category = prod.category_name || prod.category || "General";
                   const price = prod.price || 0;
+                  const priceDisplay = typeof price === "number"
+                    ? (price % 1 === 0 ? price.toLocaleString("en-IN") : price.toFixed(2))
+                    : price;
                   const reviews = prod.reviews || 0;
                   const rating = prod.rating || 0;
 
                   return (
-                    <tr
-                      key={prod.id || idx}
+                    <div
+                      key={`mobile-${prod.id || idx}`}
                       onClick={() => handleProductClick(prod, idx)}
                       className={cn(
-                        "h-[44px] hover:bg-sky-50/60 dark:hover:bg-slate-800/60 cursor-pointer transition-colors group",
+                        "p-3 cursor-pointer transition-colors active:bg-sky-50/60 dark:active:bg-slate-800/60",
                         isMysteryRow && "bg-amber-500/[0.03] dark:bg-amber-500/[0.04] border-l-2 border-l-amber-500"
                       )}
                     >
-                      <td className="py-0 px-3 sm:px-4 min-w-[200px] max-w-[260px] align-middle">
+                      <div className="flex items-start gap-2.5">
                         {isMysteryRow ? (
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-7 h-7 rounded-md bg-gradient-to-tr from-amber-500/20 to-orange-500/20 border border-amber-300 dark:border-amber-600 shrink-0 p-0.5 flex items-center justify-center">
-                              <Crown className="w-3.5 h-3.5 text-amber-500" />
-                            </div>
-                            <div className="flex flex-col min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-semibold text-slate-800 dark:text-slate-200 truncate text-xs group-hover:text-amber-600 transition-colors">
+                          <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-amber-500/20 to-orange-500/20 border border-amber-300 dark:border-amber-600 shrink-0 flex items-center justify-center">
+                            <Crown className="w-4 h-4 text-amber-500" />
+                          </div>
+                        ) : (
+                          <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0 p-1 flex items-center justify-center overflow-hidden">
+                            {photo ? (
+                              <img src={photo} alt="" loading="lazy" className="w-full h-full object-contain rounded-sm" />
+                            ) : (
+                              <span className="text-[9px] font-bold text-slate-400">SKU</span>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-2">
+                            {isMysteryRow ? (
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-semibold text-slate-800 dark:text-slate-200 text-xs">
                                   Product details
                                 </span>
-                                <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 shrink-0">
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 shrink-0">
                                   <Lock className="w-2.5 h-2.5" /> Locked
                                 </span>
                               </div>
-                              <span className="text-[10px] font-mono text-slate-400">
-                                {isFlipkart ? "PID: ••••••••••••" : "ASIN: ••••••••••••"}
+                            ) : (
+                              <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200 leading-snug line-clamp-2">
+                                {title}
                               </span>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-7 h-7 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0 p-0.5 flex items-center justify-center overflow-hidden">
-                              {photo ? (
-                                <img src={photo} alt="" className="w-full h-full object-contain rounded-sm" />
-                              ) : (
-                                <span className="text-[9px] font-bold text-slate-400">SKU</span>
-                              )}
-                            </div>
-                            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                              {title}
+                            )}
+                            <span className="text-[11px] font-semibold text-slate-400 shrink-0 tabular-nums">
+                              #{idx + 1}
                             </span>
                           </div>
-                        )}
-                      </td>
-                      <td className="py-0 px-3 sm:px-4 text-slate-600 dark:text-slate-400 font-medium truncate max-w-[130px] align-middle">
-                        {category}
-                      </td>
-                      <td className="py-0 px-3 sm:px-4 text-right font-extrabold text-blue-600 dark:text-blue-400 align-middle whitespace-nowrap">
-                        {isFreeTier ? (
-                          <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to see estimated purchases">
-                            {prod.purchaseEstimate}
-                          </span>
-                        ) : (
-                          prod.purchaseEstimate
-                        )}
-                      </td>
-                      <td className="py-0 px-3 sm:px-4 text-right font-bold text-slate-800 dark:text-slate-200 align-middle whitespace-nowrap">
-                        ₹{typeof price === "number" ? (price % 1 === 0 ? price.toLocaleString() : price.toFixed(2)) : price}
-                      </td>
-                      <td className="py-0 px-3 sm:px-4 text-right text-slate-500 font-medium align-middle whitespace-nowrap">
-                        {formatNum(reviews)}
-                      </td>
-                      <td className="py-0 px-3 pr-4 sm:pr-5 text-right align-middle whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
-                          {typeof rating === "number" ? rating.toFixed(1) : rating} <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 inline" />
-                        </span>
-                      </td>
-                    </tr>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                            {isMysteryRow ? (isFlipkart ? "PID: ••••••••••••" : "ASIN: ••••••••••••") : category}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1.5 mt-2.5">
+                        <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 px-2 py-1 min-w-0">
+                          <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400 truncate">
+                            {isFlipkart ? "Est. buys" : "Est. / mo"}
+                          </div>
+                          <div className="text-xs font-extrabold text-blue-600 dark:text-blue-400 mt-0.5 tabular-nums truncate">
+                            {isFreeTier ? (
+                              <span className="filter blur-[4px] select-none opacity-70 inline-block">
+                                {prod.purchaseEstimate}
+                              </span>
+                            ) : (
+                              prod.purchaseEstimate
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 px-2 py-1 min-w-0">
+                          <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                            Price
+                          </div>
+                          <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5 tabular-nums truncate">
+                            ₹{priceDisplay}
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 px-2 py-1 min-w-0">
+                          <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                            Rating
+                          </div>
+                          <div className="flex items-baseline gap-1 mt-0.5 text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                            <span className="inline-flex items-center gap-0.5 shrink-0">
+                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                              {typeof rating === "number" ? rating.toFixed(1) : rating}
+                            </span>
+                            <span className="text-[10px] font-normal text-slate-400 truncate">
+                              ({formatNum(reviews)})
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
+              </div>
+
+              {/* Desktop Table View (unchanged) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[620px]">
+                  <thead>
+                    <tr className="h-[38px] border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider bg-slate-50/80 dark:bg-slate-900/80">
+                      <th className="py-2 px-3 sm:px-4 align-middle min-w-[200px]">Product</th>
+                      <th className="py-2 px-3 sm:px-4 align-middle">Category</th>
+                      <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">{isFlipkart ? "Est. Purchases" : "Est. Monthly Purchases"}</th>
+                      <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">Price</th>
+                      <th className="py-2 px-3 sm:px-4 text-right align-middle whitespace-nowrap">{isFlipkart ? "Reviews" : "Ratings Count"}</th>
+                      <th className="py-2 px-3 pr-4 sm:pr-5 text-right align-middle whitespace-nowrap">Rating</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                    {products.map((prod, idx) => {
+                      const isMysteryRow = isFreeTier && idx === 0;
+                      const title = prod.product_title || prod.title || "Product";
+                      const photo = prod.product_photo || prod.image;
+                      const category = prod.category_name || prod.category || "General";
+                      const price = prod.price || 0;
+                      const reviews = prod.reviews || 0;
+                      const rating = prod.rating || 0;
+
+                      return (
+                        <tr
+                          key={prod.id || idx}
+                          onClick={() => handleProductClick(prod, idx)}
+                          className={cn(
+                            "h-[44px] hover:bg-sky-50/60 dark:hover:bg-slate-800/60 cursor-pointer transition-colors group",
+                            isMysteryRow && "bg-amber-500/[0.03] dark:bg-amber-500/[0.04] border-l-2 border-l-amber-500"
+                          )}
+                        >
+                          <td className="py-0 px-3 sm:px-4 min-w-[200px] max-w-[260px] align-middle">
+                            {isMysteryRow ? (
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-7 h-7 rounded-md bg-gradient-to-tr from-amber-500/20 to-orange-500/20 border border-amber-300 dark:border-amber-600 shrink-0 p-0.5 flex items-center justify-center">
+                                  <Crown className="w-3.5 h-3.5 text-amber-500" />
+                                </div>
+                                <div className="flex flex-col min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-semibold text-slate-800 dark:text-slate-200 truncate text-xs group-hover:text-amber-600 transition-colors">
+                                      Product details
+                                    </span>
+                                    <span className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 shrink-0">
+                                      <Lock className="w-2.5 h-2.5" /> Locked
+                                    </span>
+                                  </div>
+                                  <span className="text-[10px] font-mono text-slate-400">
+                                    {isFlipkart ? "PID: ••••••••••••" : "ASIN: ••••••••••••"}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-7 h-7 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0 p-0.5 flex items-center justify-center overflow-hidden">
+                                  {photo ? (
+                                    <img src={photo} alt="" className="w-full h-full object-contain rounded-sm" />
+                                  ) : (
+                                    <span className="text-[9px] font-bold text-slate-400">SKU</span>
+                                  )}
+                                </div>
+                                <span className="font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                                  {title}
+                                </span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-0 px-3 sm:px-4 text-slate-600 dark:text-slate-400 font-medium truncate max-w-[130px] align-middle">
+                            {category}
+                          </td>
+                          <td className="py-0 px-3 sm:px-4 text-right font-extrabold text-blue-600 dark:text-blue-400 align-middle whitespace-nowrap">
+                            {isFreeTier ? (
+                              <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to see estimated purchases">
+                                {prod.purchaseEstimate}
+                              </span>
+                            ) : (
+                              prod.purchaseEstimate
+                            )}
+                          </td>
+                          <td className="py-0 px-3 sm:px-4 text-right font-bold text-slate-800 dark:text-slate-200 align-middle whitespace-nowrap">
+                            ₹{typeof price === "number" ? (price % 1 === 0 ? price.toLocaleString() : price.toFixed(2)) : price}
+                          </td>
+                          <td className="py-0 px-3 sm:px-4 text-right text-slate-500 font-medium align-middle whitespace-nowrap">
+                            {formatNum(reviews)}
+                          </td>
+                          <td className="py-0 px-3 pr-4 sm:pr-5 text-right align-middle whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
+                              {typeof rating === "number" ? rating.toFixed(1) : rating} <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 inline" />
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

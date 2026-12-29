@@ -340,6 +340,8 @@ export default function Chatbot({ variant = "floating" }: ChatbotProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const shouldAutoScrollRef = useRef(true);
+  const lastScrollTopRef = useRef(0);
 
   const inputMessageRef = useRef<string>("");
   const selectedSourceRef = useRef<string>("flipkart");
@@ -430,10 +432,62 @@ export default function Chatbot({ variant = "floating" }: ChatbotProps) {
     })();
   }, [user, limits.maxAIChatMessagesPerMonth]);
 
-  const scrollToBottom = () =>
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const getScrollViewport = () =>
+    scrollContainerRef.current?.querySelector<HTMLElement>(
+      "[data-radix-scroll-area-viewport]",
+    ) ?? null;
+
   useEffect(() => {
-    scrollToBottom();
+    const viewport = getScrollViewport();
+    if (!viewport) return;
+
+    lastScrollTopRef.current = viewport.scrollTop;
+
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = viewport;
+      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+      const scrolledUp = scrollTop < lastScrollTopRef.current;
+
+      if (scrolledUp && distanceFromBottom > 24) {
+        shouldAutoScrollRef.current = false;
+      } else if (distanceFromBottom <= 80) {
+        shouldAutoScrollRef.current = true;
+      }
+
+      lastScrollTopRef.current = scrollTop;
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY < 0 && viewport.scrollHeight > viewport.clientHeight) {
+        shouldAutoScrollRef.current = false;
+      }
+    };
+
+    viewport.addEventListener("scroll", handleScroll, { passive: true });
+    viewport.addEventListener("wheel", handleWheel, { passive: true });
+    return () => {
+      viewport.removeEventListener("scroll", handleScroll);
+      viewport.removeEventListener("wheel", handleWheel);
+    };
+  }, [isOpen, isFullScreen]);
+
+  const scrollToBottom = (behavior: ScrollBehavior = "auto") => {
+    const viewport = getScrollViewport();
+    if (viewport) {
+      if (behavior === "auto") {
+        viewport.scrollTop = viewport.scrollHeight;
+        lastScrollTopRef.current = viewport.scrollTop;
+      } else {
+        viewport.scrollTo({ top: viewport.scrollHeight, behavior });
+      }
+      return;
+    }
+    messagesEndRef.current?.scrollIntoView({ behavior });
+  };
+
+  useEffect(() => {
+    if (!shouldAutoScrollRef.current) return;
+    scrollToBottom(isStreaming ? "auto" : "smooth");
   }, [messages, isTyping]);
   useEffect(() => {
     if (isOpen) setTimeout(() => inputRef.current?.focus(), 100);
@@ -520,6 +574,7 @@ export default function Chatbot({ variant = "floating" }: ChatbotProps) {
 
     if (!text) return;
     lastTrackedQueryRef.current = text;
+    shouldAutoScrollRef.current = true;
 
     setMessages((prev) => [
       ...prev,
