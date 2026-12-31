@@ -1,6 +1,7 @@
 import { MarketingHeader } from "@/components/layout/MarketingHeader";
 import { Footer } from "@/components/layout/Footer";
 import { ChatWidget } from "@/components/ui/ChatWidget";
+import { PromoPopup } from "@/components/promo/PromoPopup";
 import Script from "next/script";
 
 export default function MarketingLayout({
@@ -73,6 +74,7 @@ export default function MarketingLayout({
       <MarketingHeader />
       <main>{children}</main>
       <Footer />
+      <PromoPopup variant="marketing" />
       <ChatWidget />
     </>
   );

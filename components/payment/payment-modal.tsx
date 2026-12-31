@@ -47,6 +47,8 @@ export interface PaymentModalProps {
   userMobile?: string;
   onPaymentSuccess: (planId: string) => void;
   isCreditMode?: boolean;
+  /** Optional promo code pre-filled and auto-validated when the modal opens */
+  initialPromoCode?: string;
 }
 
 // ─── Razorpay globals ─────────────────────────────────────────────────────────
@@ -143,7 +145,7 @@ export default function PaymentModal(props: PaymentModalProps) {
 
 function PaymentModalInner({
   isOpen, onClose, plan, userId, userEmail = "", userName = "", userMobile = "",
-  onPaymentSuccess, isCreditMode = false,
+  onPaymentSuccess, isCreditMode = false, initialPromoCode = "",
 }: PaymentModalProps) {
   const [processing, setProcessing] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -216,6 +218,41 @@ function PaymentModalInner({
     total: plan.price,
   });
 
+  const validatePromoCode = useCallback(async (rawCode: string) => {
+    const trimmed = rawCode.trim();
+    if (!trimmed) return;
+    setIsValidatingPromo(true);
+    setPromoError("");
+    setPromoSuccess("");
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/promo/validate?code=${encodeURIComponent(trimmed)}&user_id=${userId}`
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(sanitizeApiError(data.detail, "Invalid promo code."));
+
+      if (!mountedRef.current) return;
+      setPromoDiscount(data.discount_percentage);
+      setPromoSuccess(`${data.discount_percentage}% discount applied!`);
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setPromoError(
+        err instanceof Error
+          ? sanitizeApiError(err.message, "Invalid promo code.")
+          : "Invalid promo code."
+      );
+      setPromoDiscount(0);
+    } finally {
+      if (mountedRef.current) {
+        setIsValidatingPromo(false);
+      }
+    }
+  }, [userId]);
+
+  const validatePromo = async () => {
+    await validatePromoCode(promoCode);
+  };
+
   useEffect(() => {
     if (isOpen) {
       setProcessing(false);
@@ -226,11 +263,12 @@ function PaymentModalInner({
       setErrs({});
       paymentHandledRef.current = false;
       setAutoRenew(true);
-      setPromoCode("");
+      const prefilled = initialPromoCode.trim();
+      setPromoCode(prefilled);
       setPromoDiscount(0);
       setPromoError("");
       setPromoSuccess("");
-      setShowPromo(false);
+      setShowPromo(Boolean(prefilled));
       setShowOptionalCompany(false);
       setForm({
         fullName: userName || "",
@@ -240,8 +278,11 @@ function PaymentModalInner({
         billingAddress: "",
       });
       setBreakup({ originalPrice: plan.price, discountAmount: 0, total: plan.price });
+      if (prefilled && userId) {
+        void validatePromoCode(prefilled);
+      }
     }
-  }, [isOpen, plan.price, userName, userEmail, userMobile]);
+  }, [isOpen, plan.price, userName, userEmail, userMobile, initialPromoCode, userId, validatePromoCode]);
 
   useEffect(() => {
     const discountAmount = promoDiscount
@@ -264,32 +305,6 @@ function PaymentModalInner({
     if (!form.billingAddress.trim()) e.billingAddress = "Billing address is required.";
     setErrs(e);
     return Object.keys(e).length === 0;
-  };
-
-  const validatePromo = async () => {
-    if (!promoCode.trim()) return;
-    setIsValidatingPromo(true);
-    setPromoError("");
-    setPromoSuccess("");
-    try {
-      const res = await fetch(
-        `${API_BASE}/api/promo/validate?code=${encodeURIComponent(promoCode.trim())}&user_id=${userId}`
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(sanitizeApiError(data.detail, "Invalid promo code."));
-
-      setPromoDiscount(data.discount_percentage);
-      setPromoSuccess(`${data.discount_percentage}% discount applied!`);
-    } catch (err) {
-      setPromoError(
-        err instanceof Error
-          ? sanitizeApiError(err.message, "Invalid promo code.")
-          : "Invalid promo code."
-      );
-      setPromoDiscount(0);
-    } finally {
-      setIsValidatingPromo(false);
-    }
   };
 
   const clearPromo = () => {
