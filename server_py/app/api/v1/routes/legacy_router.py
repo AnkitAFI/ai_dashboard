@@ -19186,6 +19186,7 @@ async def sitemap():
         "/resources/expert-blog/what-is-an-asin-on-amazon",
         "/resources/expert-blog/what-is-an-amazon-seller-id",
         "/resources/expert-blog/how-to-list-a-new-product-on-amazon-india",
+        "/resources/expert-blog/amazon-fba-calculator-india",
     ]
     
     xml = ['<?xml version="1.0" encoding="UTF-8"?>']
