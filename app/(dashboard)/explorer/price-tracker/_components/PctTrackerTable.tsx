@@ -438,8 +438,222 @@ export function PctTrackerTable({
         </div>
       ) : (
         /* Full Rich Data Table */
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
+        <>
+          {/* Mobile Card View (no horizontal scroll) */}
+          <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+            {filtered.map((t) => {
+              const prod = t.our_product;
+              const cheapest = t.cheapest_competitor;
+              const isCheaper = cheapest?.diff_pct !== null && cheapest.diff_pct > 0;
+              const currSym = "₹";
+              const isActionBusy = actionLoadingId === t.id;
+              const isAlertActive = optimisticAlerts[t.id] ?? t.alert_enabled;
+
+              return (
+                <div
+                  key={`mobile-${t.id}`}
+                  onClick={() => onSelectTracker(t.id)}
+                  className="p-3.5 space-y-2.5 cursor-pointer active:bg-slate-50 dark:active:bg-slate-800/40 transition-colors"
+                >
+                  {/* Top: Product thumbnail, title & codes */}
+                  <div className="flex items-start gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shrink-0 flex items-center justify-center p-1 shadow-2xs">
+                      {prod?.photo ? (
+                        <img
+                          src={prod.photo}
+                          alt={prod.title}
+                          className="w-full h-full object-contain"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-slate-400 font-mono">ASIN</span>
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-bold text-slate-900 dark:text-slate-100 text-[13px] leading-snug line-clamp-2">
+                        {prod?.title || "Checking Product Details..."}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <span className="font-mono text-slate-500 text-[10px] font-medium">
+                          {t.our_asin}
+                        </span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono">
+                          amazon.in
+                        </span>
+                        {prod?.is_prime && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300">
+                            Prime
+                          </span>
+                        )}
+                        {prod?.price == null && (
+                          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                            Currently Unavailable
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                  </div>
+
+                  {/* Middle: 2-column price comparison */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 px-2.5 py-2 min-w-0">
+                      <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                        Your Price
+                      </div>
+                      <div className="text-sm font-extrabold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums truncate">
+                        {prod?.price != null ? `${currSym}${prod.price.toLocaleString("en-IN")}` : "—"}
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 px-2.5 py-2 min-w-0">
+                      <div className="text-[9px] uppercase tracking-wider font-semibold text-slate-400">
+                        Lowest Competitor
+                      </div>
+                      {cheapest?.price != null ? (
+                        <div className="flex items-baseline justify-between gap-1 mt-0.5 min-w-0">
+                          <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100 tabular-nums truncate">
+                            {currSym}
+                            {cheapest.price.toLocaleString("en-IN")}
+                          </span>
+                          <a
+                            href={`https://www.amazon.in/dp/${cheapest.asin}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-[10px] font-mono text-blue-600 hover:underline inline-flex items-center gap-0.5 shrink-0"
+                          >
+                            <span>{cheapest.asin}</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        </div>
+                      ) : (
+                        <div className="text-sm font-mono text-slate-400 mt-0.5">—</div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Price Gap Status */}
+                  {prod?.price == null ? (
+                    <div className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 bg-slate-100 dark:bg-slate-800/60 px-2.5 py-1 rounded-lg">
+                      — Unavailable
+                    </div>
+                  ) : cheapest?.diff_pct != null ? (
+                    <div
+                      className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${
+                        isCheaper
+                          ? "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200/60 dark:border-rose-800/40"
+                          : cheapest.diff_pct < 0
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200/60 dark:border-emerald-800/40"
+                          : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200/60 dark:border-slate-700"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                        {isCheaper ? (
+                          <>
+                            <TrendingDown className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                            <span className="truncate">Competitor is {cheapest.diff_pct}% lower</span>
+                          </>
+                        ) : cheapest.diff_pct < 0 ? (
+                          <>
+                            <TrendingUp className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <span className="truncate">You have lowest price</span>
+                          </>
+                        ) : (
+                          <span>Price Matched</span>
+                        )}
+                      </span>
+                      {prod.price != null && cheapest.price != null && cheapest.diff_pct !== 0 && (
+                        <span className="text-[10px] font-semibold opacity-90 shrink-0 tabular-nums">
+                          {isCheaper
+                            ? `+₹${Math.round(prod.price - cheapest.price).toLocaleString("en-IN")}`
+                            : `-₹${Math.round(cheapest.price - prod.price).toLocaleString("en-IN")}`}
+                        </span>
+                      )}
+                    </div>
+                  ) : null}
+
+                  {/* Bottom: Competitors, Alert Toggle, Delete */}
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center -space-x-2 py-0.5 shrink-0">
+                        {t.competitors && t.competitors.length > 0 ? (
+                          t.competitors.slice(0, 3).map((comp, idx) => (
+                            <div
+                              key={comp.asin || idx}
+                              className="w-7 h-7 rounded-full bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 shadow-sm overflow-hidden flex items-center justify-center p-0.5"
+                              title={comp.title || comp.asin}
+                            >
+                              {comp.photo ? (
+                                <img
+                                  src={comp.photo}
+                                  alt={comp.asin}
+                                  className="w-full h-full object-contain"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <span className="text-[7px] font-mono font-bold text-slate-400">
+                                  {comp.asin.slice(0, 3)}
+                                </span>
+                              )}
+                            </div>
+                          ))
+                        ) : (
+                          <span className="text-slate-400 font-mono text-xs">—</span>
+                        )}
+                        {t.competitors_count > 3 && (
+                          <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 border-2 border-white dark:border-slate-800 text-[9px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-2xs">
+                            +{t.competitors_count - 3}
+                          </div>
+                        )}
+                      </div>
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                        {t.competitors_count} {t.competitors_count === 1 ? "comp." : "comps."}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleAlert(e, t)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                          isAlertActive
+                            ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700"
+                        }`}
+                      >
+                        {isAlertActive ? (
+                          <>
+                            <Bell className="w-3 h-3 text-emerald-600 dark:text-emerald-400 fill-emerald-600/30 animate-pulse" />
+                            <span>&lt;{t.alert_threshold}%</span>
+                          </>
+                        ) : (
+                          <>
+                            <BellOff className="w-3 h-3 text-slate-400" />
+                            <span>Muted</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => handleOpenDelete(e, t)}
+                        disabled={isActionBusy}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                        title="Delete tracked item"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table View (unchanged) */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-xs text-left">
             <thead className="bg-slate-50/80 dark:bg-slate-800/40 text-slate-400 uppercase text-[10px] border-b border-slate-200 dark:border-slate-800 font-semibold tracking-wider">
               <tr>
                 <th className="py-3 px-4">Your Product</th>
@@ -712,6 +926,7 @@ export function PctTrackerTable({
             </tbody>
           </table>
         </div>
+        </>
       )}
 
       {/* Professional In-App Confirmation Modal */}

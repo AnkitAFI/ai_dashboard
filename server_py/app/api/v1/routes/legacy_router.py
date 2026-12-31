@@ -9748,15 +9748,28 @@ async def analyze_product_opportunity(
         step_timings     = timer.to_dict(),
     )
  
+    # The dashboard reads usage immediately after this response.
+    if user:
+        db.refresh(user)
+        current_month = datetime.now().strftime("%Y-%m")
+        used = (user.analysis_used or 0) if user.analysis_month == current_month else 0
+        limit = get_analysis_limit(user.subscription_tier or "free")
+        if used >= limit:
+            raise QuotaError(f"Analysis limit reached. {used}/{int(limit)} used this month.")
+        user.analysis_used = used + 1
+        user.analysis_month = current_month
+        user.updated_at = datetime.now()
+        db.commit()
+
     # [IMP-1] Cache full result
     background_tasks.add_task(
         cache_set, analysis_cache_key, response.dict(), CACHE_TTL_ANALYSIS_S
     )
  
-    # ── Persist + quota increment (background) ────────────────────────────
+    # Save analysis history in the background.
     background_tasks.add_task(
         _persist_analysis,
-        db=db, user=user, request_body=request_body,
+        db=db, request_body=request_body,
         pricing_clean=pricing_clean, sales_insights=sales_insights,
         competition_insights=competition_insights,
         location_insights=location_insights,
@@ -9773,13 +9786,13 @@ async def analyze_product_opportunity(
  
  
 def _persist_analysis(
-    db: Session, user: Any, request_body: ProductTrackerRequest,
+    db: Session, request_body: ProductTrackerRequest,
     pricing_clean: Dict, sales_insights: Dict, competition_insights: Dict,
     location_insights: List[LocationInsight], ai_strategy: str,
     warnings: List[str], market_gaps: List[Dict], final_verdict_data: Dict,
     similar_products: List[Dict],
 ) -> None:
-    """Runs as a FastAPI BackgroundTask — DB write + quota increment."""
+    """Persist the completed report without modifying usage."""
     try:
         analysis_data = {
             "product_name":      request_body.product_name,
@@ -9799,19 +9812,6 @@ def _persist_analysis(
         }
         saved = crud.create_tracker_analysis(db, request_body.user_email, analysis_data)
         log.info("analysis_saved", analysis_id=saved.id)
- 
-        if user:
-            db.refresh(user)
-            current_month = datetime.now().strftime("%Y-%m")
-            if user.analysis_month != current_month:
-                user.analysis_used = 0; user.analysis_month = current_month
-            tier  = user.subscription_tier or "free"
-            limit = get_analysis_limit(tier)
-            if limit == float("inf") or (user.analysis_used or 0) < int(limit):
-                user.analysis_used  = (user.analysis_used or 0) + 1
-                user.analysis_month = current_month
-                user.updated_at     = datetime.now()
-                db.commit()
     except Exception:
         log.error("analysis_persist_failed",
                   product=request_body.product_name,
@@ -19186,6 +19186,7 @@ async def sitemap():
         "/resources/expert-blog/what-is-an-asin-on-amazon",
         "/resources/expert-blog/what-is-an-amazon-seller-id",
         "/resources/expert-blog/how-to-list-a-new-product-on-amazon-india",
+        "/resources/expert-blog/amazon-fba-calculator-india",
     ]
     
     xml = ['<?xml version="1.0" encoding="UTF-8"?>']
