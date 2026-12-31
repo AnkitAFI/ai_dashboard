@@ -8,7 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Star, IndianRupee, ArrowUpDown, TrendingUp, Search, X, Filter, ExternalLink, Lock, Crown, Sparkles, CheckCircle2 } from "lucide-react";
+import { Star, IndianRupee, ArrowUpDown, TrendingUp, Search, X, Filter, ExternalLink, Lock, Crown, Sparkles, CheckCircle2, Tag, MessageSquare, ShoppingCart, Check } from "lucide-react";
+import { Drawer as DrawerPrimitive } from "vaul";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useTheme } from "next-themes";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useFilters } from "@/components/dashboard/filters-context";
@@ -54,6 +56,7 @@ interface TrendingProduct {
 function SalesContent() {
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
+  const isMobile = useIsMobile();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { filters, setFilters } = useFilters();
@@ -79,6 +82,11 @@ function SalesContent() {
 
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<TrendingProduct | null>(null);
+  const lastProductRef = useRef<TrendingProduct | null>(null);
+  if (selectedProduct) {
+    lastProductRef.current = selectedProduct;
+  }
+  const activeDrawerProduct = selectedProduct ?? lastProductRef.current;
   const { currentTier } = useSubscriptionLimits();
   const isFreeTier = currentTier === "free";
   const initialCategory =
@@ -1197,129 +1205,407 @@ function SalesContent() {
         </Button>
       </div>}
 
-      {/* Product Details Modal */}
-      <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
-        <DialogContent className={cn("max-w-2xl max-h-[85vh] overflow-y-auto", isDark ? "bg-slate-900 border-slate-800 text-slate-100" : "bg-white text-slate-800")}>
-          {selectedProduct && (
-            <>
-              <DialogHeader>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-blue-500/10 text-blue-500">
-                      {selectedProduct.category || selectedProduct.category_name || source}
-                    </span>
-                    {selectedProduct.brand && (
-                      <span className="text-xs font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                        {selectedProduct.brand}
-                      </span>
-                    )}
-                    {(selectedProduct.pid || selectedProduct.asin) && (
-                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                        {isFreeTier
-                          ? (source === "flipkart" ? "PID: 🔒 Locked" : "ASIN: 🔒 Locked")
-                          : (source === "flipkart" ? `PID: ${selectedProduct.pid}` : `ASIN: ${selectedProduct.asin}`)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <DialogTitle className="text-lg font-bold mt-2 text-left">
-                  {selectedProduct.title || selectedProduct.product_title}
-                </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 text-left">
-                  {selectedProduct.brand ? `Brand: ${selectedProduct.brand}` : ""}
-                </DialogDescription>
-              </DialogHeader>
+      {/* Product Details Modal — Bottom Sheet on Mobile, Dialog on Desktop */}
+      {isMobile ? (
+        <DrawerPrimitive.Root
+          open={!!selectedProduct}
+          onOpenChange={(open) => !open && setSelectedProduct(null)}
+          shouldScaleBackground={false}
+        >
+          <DrawerPrimitive.Portal>
+            <DrawerPrimitive.Overlay className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-[1px]" />
+            <DrawerPrimitive.Content
+              className={cn(
+                "fixed inset-x-0 bottom-0 z-[60] flex max-h-[88dvh] flex-col rounded-t-[24px] border-t shadow-2xl outline-none",
+                isDark
+                  ? "bg-slate-900 border-slate-800 text-slate-100"
+                  : "bg-white border-slate-200/80 text-slate-900"
+              )}
+            >
+              {/* Drag Handle */}
+              <div className="shrink-0 pt-2.5 pb-1">
+                <div className={cn("mx-auto h-1 w-10 rounded-full", isDark ? "bg-slate-600" : "bg-slate-300")} />
+              </div>
 
-              <div className="space-y-4 my-2">
-                {/* Metrics Row */}
-                <div className="grid grid-cols-4 gap-3">
-                  <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
-                    <div className="text-xs text-slate-400 font-medium">Price</div>
-                    <div className="text-base font-bold text-emerald-600 dark:text-emerald-450 mt-1">
-                      ₹{getProductPrice(selectedProduct).toFixed(2)}
+              {activeDrawerProduct && (() => {
+                const priceVal = getProductPrice(activeDrawerProduct);
+                const ratingVal = activeDrawerProduct.rating ?? activeDrawerProduct.avg_rating ?? activeDrawerProduct.product_star_rating_numeric ?? activeDrawerProduct.product_star_rating ?? 0;
+                const reviewsVal = activeDrawerProduct.reviews ?? activeDrawerProduct.total_reviews ?? activeDrawerProduct.total_ratings ?? activeDrawerProduct.product_num_ratings ?? activeDrawerProduct.product_rating_count ?? 0;
+                const variantText = activeDrawerProduct.description || activeDrawerProduct.product_subtitle || "";
+                const isShortVariant = variantText.length > 0 && variantText.length <= 40;
+                const highlights = getHighlightsArray(activeDrawerProduct.highlights);
+
+                return (
+                  <>
+                    {/* Scrollable Sheet Body */}
+                    <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-4">
+                      {/* Top Badges + Close Button */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-col gap-1.5 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={cn(
+                              "text-[10.5px] font-bold uppercase tracking-wide px-2.5 py-0.5 rounded-full",
+                              isDark ? "bg-blue-500/15 text-blue-400" : "bg-blue-50 text-blue-600"
+                            )}>
+                              {activeDrawerProduct.category || activeDrawerProduct.category_name || source}
+                            </span>
+                            {activeDrawerProduct.brand && (
+                              <span className={cn(
+                                "text-[10.5px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full",
+                                isDark ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-700"
+                              )}>
+                                {activeDrawerProduct.brand}
+                              </span>
+                            )}
+                          </div>
+                          {(activeDrawerProduct.pid || activeDrawerProduct.asin) && (
+                            <span className={cn(
+                              "inline-flex w-fit text-[10.5px] font-mono px-2.5 py-0.5 rounded-md",
+                              isDark ? "bg-slate-800 text-slate-400" : "bg-slate-100 text-slate-500"
+                            )}>
+                              {isFreeTier
+                                ? (source === "flipkart" ? "PID: 🔒 Locked" : "ASIN: 🔒 Locked")
+                                : (source === "flipkart" ? `PID: ${activeDrawerProduct.pid}` : `ASIN: ${activeDrawerProduct.asin}`)}
+                            </span>
+                          )}
+                        </div>
+
+                        <DrawerPrimitive.Close
+                          aria-label="Close"
+                          className={cn(
+                            "w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors focus:outline-none",
+                            isDark
+                              ? "bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200"
+                              : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700"
+                          )}
+                        >
+                          <X className="w-4 h-4" />
+                        </DrawerPrimitive.Close>
+                      </div>
+
+                      {/* Title & Brand */}
+                      <DrawerPrimitive.Title className={cn(
+                        "text-[17px] font-bold leading-snug mt-2.5 text-left",
+                        isDark ? "text-slate-100" : "text-slate-900"
+                      )}>
+                        {activeDrawerProduct.title || activeDrawerProduct.product_title}
+                      </DrawerPrimitive.Title>
+                      <DrawerPrimitive.Description className={cn(
+                        "text-xs mt-1 text-left",
+                        isDark ? "text-slate-400" : "text-slate-500",
+                        !activeDrawerProduct.brand && "sr-only"
+                      )}>
+                        {activeDrawerProduct.brand ? `Brand: ${activeDrawerProduct.brand}` : "Product details"}
+                      </DrawerPrimitive.Description>
+
+                      {/* 2x2 Metrics Grid */}
+                      <div className="grid grid-cols-2 gap-2.5 mt-4">
+                        <div className={cn(
+                          "flex items-center gap-2.5 p-3 rounded-xl border min-w-0",
+                          isDark ? "bg-slate-800/50 border-slate-700/60" : "bg-slate-50/90 border-slate-100"
+                        )}>
+                          <div className={cn(
+                            "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
+                            isDark ? "bg-emerald-500/10 text-emerald-400" : "bg-emerald-50 text-emerald-600"
+                          )}>
+                            <Tag className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-400 leading-tight">Price</div>
+                            <div className={cn(
+                              "text-[15px] font-bold tabular-nums truncate mt-0.5",
+                              isDark ? "text-emerald-400" : "text-emerald-600"
+                            )}>
+                              ₹{priceVal.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className={cn(
+                          "flex items-center gap-2.5 p-3 rounded-xl border min-w-0",
+                          isDark ? "bg-slate-800/50 border-slate-700/60" : "bg-slate-50/90 border-slate-100"
+                        )}>
+                          <div className={cn(
+                            "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
+                            isDark ? "bg-amber-500/10 text-amber-400" : "bg-amber-50 text-amber-500"
+                          )}>
+                            <Star className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-400 leading-tight">Rating</div>
+                            <div className={cn(
+                              "text-[15px] font-bold tabular-nums mt-0.5 flex items-center gap-1",
+                              isDark ? "text-amber-400" : "text-amber-500"
+                            )}>
+                              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                              {ratingVal.toFixed(1)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className={cn(
+                          "flex items-center gap-2.5 p-3 rounded-xl border min-w-0",
+                          isDark ? "bg-slate-800/50 border-slate-700/60" : "bg-slate-50/90 border-slate-100"
+                        )}>
+                          <div className={cn(
+                            "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
+                            isDark ? "bg-blue-500/10 text-blue-400" : "bg-blue-50 text-blue-600"
+                          )}>
+                            <MessageSquare className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-400 leading-tight">
+                              {source === "amazon" ? "Ratings" : "Reviews"}
+                            </div>
+                            <div className={cn(
+                              "text-[15px] font-bold tabular-nums truncate mt-0.5",
+                              isDark ? "text-blue-400" : "text-blue-600"
+                            )}>
+                              {reviewsVal.toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className={cn(
+                          "flex items-center gap-2.5 p-3 rounded-xl border min-w-0",
+                          isDark ? "bg-slate-800/50 border-slate-700/60" : "bg-slate-50/90 border-slate-100"
+                        )}>
+                          <div className={cn(
+                            "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
+                            isDark ? "bg-purple-500/10 text-purple-400" : "bg-purple-50 text-purple-600"
+                          )}>
+                            <ShoppingCart className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-400 leading-tight truncate">
+                              {source === "amazon" ? "Est. sales / mo" : "Est. Purchases"}
+                            </div>
+                            <div className={cn(
+                              "text-[15px] font-bold tabular-nums truncate mt-0.5",
+                              isDark ? "text-purple-400" : "text-purple-600"
+                            )}>
+                              {isFreeTier ? (
+                                <span className="filter blur-[4px] select-none opacity-70 inline-block">
+                                  {formatSalesDisplay(activeDrawerProduct)}
+                                </span>
+                              ) : (
+                                formatSalesDisplay(activeDrawerProduct)
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Variant / Subtitle */}
+                      {variantText && (
+                        <div className={cn(
+                          "mt-3 px-3.5 py-2.5 rounded-xl border",
+                          isShortVariant ? "flex items-center justify-between gap-3" : "space-y-1",
+                          isDark ? "bg-slate-800/40 border-slate-700/60" : "bg-slate-50/90 border-slate-100"
+                        )}>
+                          <span className={cn(
+                            "text-xs font-bold shrink-0",
+                            isDark ? "text-slate-300" : "text-slate-900"
+                          )}>
+                            Variant
+                          </span>
+                          <span className={cn(
+                            "text-[13px] font-medium leading-snug",
+                            isShortVariant ? "text-right truncate" : "block",
+                            isDark ? "text-slate-300" : "text-slate-700"
+                          )}>
+                            {variantText}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Key Highlights & Features */}
+                      {highlights.length > 0 && (
+                        <div className="mt-5">
+                          <h4 className={cn(
+                            "text-[15px] font-bold mb-2.5",
+                            isDark ? "text-slate-100" : "text-slate-900"
+                          )}>
+                            Key highlights &amp; features
+                          </h4>
+                          <ul className="space-y-2.5">
+                            {highlights.map((h, idx) => (
+                              <li key={idx} className="flex items-start gap-2.5">
+                                <span className="w-[18px] h-[18px] rounded-full bg-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                                  <Check className="w-3 h-3 text-white stroke-[3]" />
+                                </span>
+                                <span className={cn(
+                                  "text-[13.5px] font-medium leading-snug",
+                                  isDark ? "text-slate-300" : "text-slate-700"
+                                )}>
+                                  {h}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                  <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
-                    <div className="text-xs text-slate-400 font-medium">Rating</div>
-                    <div className="text-base font-bold text-yellow-500 mt-1">
-                      ★ {(selectedProduct.rating ?? selectedProduct.avg_rating ?? selectedProduct.product_star_rating_numeric ?? selectedProduct.product_star_rating ?? 0).toFixed(1)}
-                    </div>
-                  </div>
-                  <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
-                    <div className="text-xs text-slate-400 font-medium">{getMetricLabel("reviews")}</div>
-                    <div className="text-base font-bold text-blue-500 mt-1">
-                      {(selectedProduct.reviews ?? selectedProduct.total_reviews ?? selectedProduct.total_ratings ?? selectedProduct.product_num_ratings ?? selectedProduct.product_rating_count ?? 0).toLocaleString()}
-                    </div>
-                  </div>
-                  <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
-                    <div className="text-xs text-slate-400 font-medium">{getMetricLabel("sales")}</div>
-                    <div className="text-base font-bold text-purple-500 mt-1">
-                      {isFreeTier ? (
-                        <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to see estimated purchases">
-                          {formatSalesDisplay(selectedProduct)}
+
+                    {/* Pinned Bottom Action Footer */}
+                    {activeDrawerProduct.product_url && (
+                      <div className={cn(
+                        "shrink-0 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t",
+                        isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-100"
+                      )}>
+                        {isFreeTier ? (
+                          <Button
+                            onClick={() => triggerUpgrade("Unlock direct marketplace listing links and ASIN tracking by upgrading.")}
+                            variant="default"
+                            className="w-full h-12 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-semibold text-[15px] shadow-sm flex items-center justify-center gap-2 transition-all"
+                          >
+                            <Lock className="w-4 h-4" />
+                            Unlock Direct {source === "flipkart" ? "Flipkart" : "Amazon"} Link
+                          </Button>
+                        ) : (
+                          <Button
+                            asChild
+                            variant="default"
+                            className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-[15px] shadow-sm transition-all"
+                          >
+                            <a href={activeDrawerProduct.product_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2">
+                              Open on {source === "flipkart" ? "Flipkart" : "Amazon"}
+                              <ExternalLink className="w-4 h-4" />
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </DrawerPrimitive.Content>
+          </DrawerPrimitive.Portal>
+        </DrawerPrimitive.Root>
+      ) : (
+        <Dialog open={!!selectedProduct} onOpenChange={(open) => !open && setSelectedProduct(null)}>
+          <DialogContent className={cn("max-w-2xl max-h-[85vh] overflow-y-auto", isDark ? "bg-slate-900 border-slate-800 text-slate-100" : "bg-white text-slate-800")}>
+            {selectedProduct && (
+              <>
+                <DialogHeader>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-blue-500/10 text-blue-500">
+                        {selectedProduct.category || selectedProduct.category_name || source}
+                      </span>
+                      {selectedProduct.brand && (
+                        <span className="text-xs font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          {selectedProduct.brand}
                         </span>
-                      ) : (
-                        formatSalesDisplay(selectedProduct)
+                      )}
+                      {(selectedProduct.pid || selectedProduct.asin) && (
+                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                          {isFreeTier
+                            ? (source === "flipkart" ? "PID: 🔒 Locked" : "ASIN: 🔒 Locked")
+                            : (source === "flipkart" ? `PID: ${selectedProduct.pid}` : `ASIN: ${selectedProduct.asin}`)}
+                        </span>
                       )}
                     </div>
                   </div>
+                  <DialogTitle className="text-lg font-bold mt-2 text-left">
+                    {selectedProduct.title || selectedProduct.product_title}
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-slate-500 dark:text-slate-400 text-left">
+                    {selectedProduct.brand ? `Brand: ${selectedProduct.brand}` : ""}
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4 my-2">
+                  {/* Metrics Row */}
+                  <div className="grid grid-cols-4 gap-3">
+                    <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
+                      <div className="text-xs text-slate-400 font-medium">Price</div>
+                      <div className="text-base font-bold text-emerald-600 dark:text-emerald-450 mt-1">
+                        ₹{getProductPrice(selectedProduct).toFixed(2)}
+                      </div>
+                    </div>
+                    <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
+                      <div className="text-xs text-slate-400 font-medium">Rating</div>
+                      <div className="text-base font-bold text-yellow-500 mt-1">
+                        ★ {(selectedProduct.rating ?? selectedProduct.avg_rating ?? selectedProduct.product_star_rating_numeric ?? selectedProduct.product_star_rating ?? 0).toFixed(1)}
+                      </div>
+                    </div>
+                    <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
+                      <div className="text-xs text-slate-400 font-medium">{getMetricLabel("reviews")}</div>
+                      <div className="text-base font-bold text-blue-500 mt-1">
+                        {(selectedProduct.reviews ?? selectedProduct.total_reviews ?? selectedProduct.total_ratings ?? selectedProduct.product_num_ratings ?? selectedProduct.product_rating_count ?? 0).toLocaleString()}
+                      </div>
+                    </div>
+                    <div className={cn("p-3 rounded-xl border text-center", isDark ? "bg-slate-800/40 border-slate-800" : "bg-slate-50 border-slate-200")}>
+                      <div className="text-xs text-slate-400 font-medium">{getMetricLabel("sales")}</div>
+                      <div className="text-base font-bold text-purple-500 mt-1">
+                        {isFreeTier ? (
+                          <span className="filter blur-[4px] select-none opacity-70 inline-block" title="Upgrade to see estimated purchases">
+                            {formatSalesDisplay(selectedProduct)}
+                          </span>
+                        ) : (
+                          formatSalesDisplay(selectedProduct)
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Subtitle / Description */}
+                  {(selectedProduct.description || selectedProduct.product_subtitle) && (
+                    <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-slate-800/30 border-slate-800" : "bg-slate-50 border-slate-200")}>
+                      <div className="text-xs font-semibold text-slate-400 uppercase mb-1">Subtitle & Variant</div>
+                      <p className="text-sm font-medium leading-relaxed">
+                        {selectedProduct.description || selectedProduct.product_subtitle}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Highlights / Features List */}
+                  {getHighlightsArray(selectedProduct.highlights).length > 0 && (
+                    <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-slate-800/30 border-slate-800" : "bg-slate-50 border-slate-200")}>
+                      <div className="text-xs font-semibold text-slate-400 uppercase mb-2">Key Highlights & Features</div>
+                      <ul className="space-y-1.5 list-disc list-inside text-sm font-medium">
+                        {getHighlightsArray(selectedProduct.highlights).map((h, i) => (
+                          <li key={i} className="leading-snug text-slate-600 dark:text-slate-300">
+                            {h}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Actions */}
+                  {selectedProduct.product_url && (
+                    <div className="flex justify-end pt-2">
+                      {isFreeTier ? (
+                        <Button
+                          onClick={() => triggerUpgrade("Unlock direct marketplace listing links and ASIN tracking by upgrading.")}
+                          variant="default"
+                          className="bg-amber-600 hover:bg-amber-700 text-white font-medium flex items-center gap-1.5"
+                        >
+                          <Lock className="w-4 h-4" />
+                          Unlock Direct {source === "flipkart" ? "Flipkart" : "Amazon"} Link
+                        </Button>
+                      ) : (
+                        <Button
+                          asChild
+                          variant="default"
+                          className="bg-blue-500 text-white hover:bg-blue-600 font-medium"
+                        >
+                          <a href={selectedProduct.product_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5">
+                            Open on {source === "flipkart" ? "Flipkart" : "Amazon"}
+                            <ExternalLink className="w-4 h-4 ml-1" />
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
-
-                {/* Subtitle / Description */}
-                {(selectedProduct.description || selectedProduct.product_subtitle) && (
-                  <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-slate-800/30 border-slate-800" : "bg-slate-50 border-slate-200")}>
-                    <div className="text-xs font-semibold text-slate-400 uppercase mb-1">Subtitle & Variant</div>
-                    <p className="text-sm font-medium leading-relaxed">
-                      {selectedProduct.description || selectedProduct.product_subtitle}
-                    </p>
-                  </div>
-                )}
-
-                {/* Highlights / Features List */}
-                {getHighlightsArray(selectedProduct.highlights).length > 0 && (
-                  <div className={cn("p-3.5 rounded-xl border", isDark ? "bg-slate-800/30 border-slate-800" : "bg-slate-50 border-slate-200")}>
-                    <div className="text-xs font-semibold text-slate-400 uppercase mb-2">Key Highlights & Features</div>
-                    <ul className="space-y-1.5 list-disc list-inside text-sm font-medium">
-                      {getHighlightsArray(selectedProduct.highlights).map((h, i) => (
-                        <li key={i} className="leading-snug text-slate-600 dark:text-slate-300">
-                          {h}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Actions */}
-                {selectedProduct.product_url && (
-                  <div className="flex justify-end pt-2">
-                    {isFreeTier ? (
-                      <Button
-                        onClick={() => triggerUpgrade("Unlock direct marketplace listing links and ASIN tracking by upgrading.")}
-                        variant="default"
-                        className="bg-amber-600 hover:bg-amber-700 text-white font-medium flex items-center gap-1.5"
-                      >
-                        <Lock className="w-4 h-4" />
-                        Unlock Direct {source === "flipkart" ? "Flipkart" : "Amazon"} Link
-                      </Button>
-                    ) : (
-                      <Button
-                        asChild
-                        variant="default"
-                        className="bg-blue-500 text-white hover:bg-blue-600 font-medium"
-                      >
-                        <a href={selectedProduct.product_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5">
-                          Open on {source === "flipkart" ? "Flipkart" : "Amazon"}
-                          <ExternalLink className="w-4 h-4 ml-1" />
-                        </a>
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* Upgrade Modal for Free Tier Users */}
       <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>

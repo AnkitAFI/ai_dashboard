@@ -157,13 +157,44 @@ function PaymentModalInner({
 
   const mountedRef = useRef(true);
   const paymentHandledRef = useRef(false);
+  const closingRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     mountedRef.current = true;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        if (mountedRef.current && !closingRef.current) {
+          setIsVisible(true);
+        }
+      });
+    });
+
     return () => {
       mountedRef.current = false;
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+      document.body.style.overflow = prevOverflow;
     };
   }, []);
+
+  const handleClose = useCallback(() => {
+    if ((processing && !done) || closingRef.current) return;
+    closingRef.current = true;
+    setIsVisible(false);
+    closeTimerRef.current = window.setTimeout(() => {
+      onClose();
+    }, 280);
+  }, [processing, done, onClose]);
 
   const [form, setForm] = useState<BillingForm>({
     fullName: userName,
@@ -464,13 +495,27 @@ function PaymentModalInner({
 
   return (
     <div
-      className="fixed inset-0 z-[99999] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+      className={`fixed inset-0 z-[99999] flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-300 ease-out ${
+        isVisible ? "opacity-100" : "opacity-0"
+      }`}
       style={{ backgroundColor: "rgba(15,23,42,0.65)", backdropFilter: "blur(6px)" }}
     >
       <div
-        className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col"
+        className={`bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col will-change-transform transition-all duration-[350ms] ${
+          isVisible
+            ? "translate-y-0 opacity-100 sm:scale-100 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            : "translate-y-full sm:translate-y-3 opacity-100 sm:opacity-0 sm:scale-95 ease-in"
+        }`}
         style={{ maxHeight: "94vh" }}
       >
+        {/* Mobile bottom-sheet handle */}
+        <div className="sm:hidden pt-2.5 pb-0.5 flex-shrink-0">
+          <div className="mx-auto h-1 w-10 rounded-full bg-slate-300" />
+        </div>
+
         {/* Header */}
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 flex-shrink-0 border-b border-slate-100">
           <div className="flex items-center gap-3 min-w-0">
@@ -485,7 +530,7 @@ function PaymentModalInner({
             </div>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             disabled={processing && !done}
             aria-label="Close checkout"
             className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
@@ -524,7 +569,7 @@ function PaymentModalInner({
                   </a>
                 )}
                 <Button
-                  onClick={onClose}
+                  onClick={handleClose}
                   className="bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-700 hover:to-blue-800 text-white px-8 rounded-xl font-bold shadow-md shadow-sky-200"
                 >
                   Go to Dashboard
