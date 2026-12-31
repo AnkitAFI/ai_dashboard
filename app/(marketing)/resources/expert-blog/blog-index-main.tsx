@@ -59,6 +59,20 @@ type Article = {
 // Sample articles data
 const articles: Article[] = [
   {
+    id: "44",
+    title:
+      "Amazon FBA Calculator India: Fees, Easy Ship Charges and Real Profit",
+    excerpt:
+      "Use the Amazon FBA calculator India sellers rely on. Understand FBA fees, Easy Ship charges, storage costs and real profit before you set a price.",
+    category: "Seller Tools & Strategy",
+    readTime: "6 min read",
+    image: "/images/blogs/44-amazon-fba-calculator-india/44_blog_image_1.webp",
+    featuredImage:
+      "/images/blogs/44-amazon-fba-calculator-india/44_blog_cover_image.webp",
+    route: "/resources/expert-blog/amazon-fba-calculator-india",
+    popular: true,
+  },
+  {
     id: "43",
     title: "How to List a New Product on Amazon India?",
     excerpt:
