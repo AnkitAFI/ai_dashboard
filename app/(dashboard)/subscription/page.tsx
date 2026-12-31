@@ -37,6 +37,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import PaymentModal, { type PaymentPlan } from "@/components/payment/payment-modal";
+import { PROMO_EVENT_NAME, PROMO_STORAGE_KEYS } from "@/lib/promo-config";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import { useTranslation } from "react-i18next";
@@ -302,6 +303,38 @@ export default function Subscription() {
   const [loading, setLoading] = useState(false);
   const [previewLoadingPlan, setPreviewLoadingPlan] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [pendingPromoCode, setPendingPromoCode] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const readPromo = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const queryPromo = params.get("promo")?.trim();
+        if (queryPromo) {
+          setPendingPromoCode(queryPromo);
+          window.localStorage.setItem(PROMO_STORAGE_KEYS.pendingCode, queryPromo);
+          return;
+        }
+        const storedPromo = window.localStorage.getItem(PROMO_STORAGE_KEYS.pendingCode)?.trim();
+        if (storedPromo) {
+          setPendingPromoCode(storedPromo);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    readPromo();
+    const handlePromoSelected = (event: Event) => {
+      const code = (event as CustomEvent<{ code?: string }>).detail?.code?.trim();
+      if (code) setPendingPromoCode(code);
+    };
+
+    window.addEventListener(PROMO_EVENT_NAME, handlePromoSelected);
+    return () => window.removeEventListener(PROMO_EVENT_NAME, handlePromoSelected);
+  }, []);
 
   // Card expand/collapse states
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
@@ -426,6 +459,12 @@ export default function Subscription() {
       const newUsage = await getAIUsage();
       setAiUsage(newUsage);
       setSelectedPlan(planId);
+      setPendingPromoCode("");
+      try {
+        window.localStorage.removeItem(PROMO_STORAGE_KEYS.pendingCode);
+      } catch {
+        // ignore storage errors
+      }
       setSuccess(`🎉 Successfully upgraded to ${planId.toUpperCase()} plan! Your new limits are now active.`);
     } catch (err) {
       console.error("Post-payment refresh failed:", err);
@@ -602,6 +641,37 @@ export default function Subscription() {
           <Check className="h-4 w-4 text-green-500" />
           <AlertDescription className="text-green-800 font-medium">{success}</AlertDescription>
         </Alert>
+      )}
+
+      {/* Promo Ready Banner */}
+      {pendingPromoCode && (
+        <div className="mx-auto max-w-4xl flex items-center justify-between gap-3 rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/90 dark:bg-sky-950/40 px-4 py-2.5 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+            <p className="text-slate-700 dark:text-slate-200 font-medium truncate">
+              Promo code{" "}
+              <span className="font-mono font-extrabold text-sky-700 dark:text-sky-300">
+                {pendingPromoCode}
+              </span>{" "}
+              will be applied automatically at checkout.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPendingPromoCode("");
+              try {
+                window.localStorage.removeItem(PROMO_STORAGE_KEYS.pendingCode);
+              } catch {
+                // ignore storage errors
+              }
+            }}
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors shrink-0"
+            aria-label="Remove saved promo code"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       )}
 
       {/* Header */}
@@ -818,6 +888,7 @@ export default function Subscription() {
           userName={user.name?.trim() || (user.firstName ? `${user.firstName} ${user.lastName ?? ""}`.trim() : "")}
           userMobile={user.mobileNumber}
           onPaymentSuccess={handlePaymentSuccess}
+          initialPromoCode={pendingPromoCode}
         />
       )}
     </div>

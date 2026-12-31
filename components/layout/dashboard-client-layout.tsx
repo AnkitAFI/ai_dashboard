@@ -15,6 +15,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Menu } from "lucide-react";
 import SaaSTourGuide from "@/components/layout/saas-tour-guide";
 import CompleteProfileModal from "@/components/modals/complete-profile-modal";
+import { PromoPopup } from "@/components/promo/PromoPopup";
 import { useAuth } from "@/lib/auth-context";
 import { IsoBadge } from "@/components/ui/iso-badge";
 
@@ -126,6 +127,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       </div>
       <AlertDetailsDialog />
       <SaaSTourGuide />
+      <PromoPopup
+        variant="dashboard"
+        userTier={user.subscriptionTier || "free"}
+        suppress={showProfileModal || !user.onboardingCompleted}
+      />
       <CompleteProfileModal
         isOpen={showProfileModal}
         onClose={() => setShowProfileModal(false)}
